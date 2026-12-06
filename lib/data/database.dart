@@ -1,0 +1,48 @@
+import 'package:drift/drift.dart';
+
+import 'daos/bake_dao.dart';
+import 'daos/recipe_dao.dart';
+import 'daos/version_dao.dart';
+import 'tables.dart';
+
+export 'tables.dart';
+
+part 'database.g.dart';
+
+@DriftDatabase(
+  tables: [
+    Ingredients,
+    Recipes,
+    Branches,
+    RecipeVersions,
+    VersionLines,
+    VersionSteps,
+    Bakes,
+    BakeChains,
+  ],
+  daos: [RecipeDao, VersionDao, BakeDao],
+)
+class AppDatabase extends _$AppDatabase {
+  AppDatabase(super.e, {int Function()? clock})
+    : _clock = clock ?? (() => DateTime.now().millisecondsSinceEpoch);
+
+  /// Bumped with every migration; also written to SQLite's user_version, which
+  /// backup import checks before replacing the database.
+  static const currentSchemaVersion = 1;
+
+  final int Function() _clock;
+
+  /// Milliseconds since epoch; injectable for tests.
+  int now() => _clock();
+
+  @override
+  int get schemaVersion => currentSchemaVersion;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    beforeOpen: (details) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
+  );
+}
