@@ -87,10 +87,7 @@ final biscoffV3 = v(
   'Biscoff brownie',
   3,
   basedOn: 70,
-  lines: [
-    l(Op.adjust, sugar, pct: -20),
-    l(Op.add, biscoff, amount: 100),
-  ],
+  lines: [l(Op.adjust, sugar, pct: -20), l(Op.add, biscoff, amount: 100)],
 );
 
 final whiteChocV1 = v(
@@ -98,10 +95,7 @@ final whiteChocV1 = v(
   'White choc Biscoff brownie',
   1,
   basedOn: 30,
-  lines: [
-    l(Op.adjust, sugar, pct: -10),
-    l(Op.add, whiteChoc, amount: 80),
-  ],
+  lines: [l(Op.adjust, sugar, pct: -10), l(Op.add, whiteChoc, amount: 80)],
 );
 
 double amountOf(ResolvedRecipe r, int ing, [String section = 'main']) =>
@@ -109,7 +103,9 @@ double amountOf(ResolvedRecipe r, int ing, [String section = 'main']) =>
 
 void main() {
   group('ChainBuilder', () {
-    final all = {for (final x in [brownieV7, biscoffV3, whiteChocV1]) x.id: x};
+    final all = {
+      for (final x in [brownieV7, biscoffV3, whiteChocV1]) x.id: x,
+    };
 
     test('walks to master and reverses', () {
       final chain = ChainBuilder.build(11, (id) => all[id]!);
@@ -164,31 +160,50 @@ void main() {
         9,
         lines: [l(Op.base, sugar, amount: 250)],
       );
-      final biscoffOnV9 = v(31, 'Biscoff brownie', 4, basedOn: 90, lines: [
-        l(Op.adjust, sugar, pct: -20),
-      ]);
+      final biscoffOnV9 = v(
+        31,
+        'Biscoff brownie',
+        4,
+        basedOn: 90,
+        lines: [l(Op.adjust, sugar, pct: -20)],
+      );
       final r = Resolver.resolve([brownieV9, biscoffOnV9]);
       expect(amountOf(r, sugar), closeTo(200, 1e-9));
     });
 
     test('set breaks the cascade until a lower level adjusts again', () {
-      final mid = v(40, 'Mid', 1, basedOn: 70, lines: [
-        l(Op.set, sugar, amount: 120),
-      ]);
-      final leaf = v(41, 'Leaf', 1, basedOn: 40, lines: [
-        l(Op.adjust, sugar, pct: 50),
-      ]);
+      final mid = v(
+        40,
+        'Mid',
+        1,
+        basedOn: 70,
+        lines: [l(Op.set, sugar, amount: 120)],
+      );
+      final leaf = v(
+        41,
+        'Leaf',
+        1,
+        basedOn: 40,
+        lines: [l(Op.adjust, sugar, pct: 50)],
+      );
       final r1 = Resolver.resolve([brownieV7, mid]);
       expect(amountOf(r1, sugar), 120);
       expect(r1.lineFor(const LineKey('main', sugar))!.fixed, isTrue);
 
       // Master doubles sugar: the set level does not follow.
-      final bigMaster = v(71, 'Brownie', 8, lines: [
-        l(Op.base, sugar, amount: 400),
-      ]);
-      final midOnBig = v(42, 'Mid', 2, basedOn: 71, lines: [
-        l(Op.set, sugar, amount: 120),
-      ]);
+      final bigMaster = v(
+        71,
+        'Brownie',
+        8,
+        lines: [l(Op.base, sugar, amount: 400)],
+      );
+      final midOnBig = v(
+        42,
+        'Mid',
+        2,
+        basedOn: 71,
+        lines: [l(Op.set, sugar, amount: 120)],
+      );
       expect(amountOf(Resolver.resolve([bigMaster, midOnBig]), sugar), 120);
 
       final r2 = Resolver.resolve([brownieV7, mid, leaf]);
@@ -197,18 +212,26 @@ void main() {
     });
 
     test('replace keeps parent amount and position unless amount given', () {
-      final variation = v(50, 'Vegan', 1, basedOn: 70, lines: [
-        l(Op.replace, margarine, replaces: butter),
-      ]);
+      final variation = v(
+        50,
+        'Vegan',
+        1,
+        basedOn: 70,
+        lines: [l(Op.replace, margarine, replaces: butter)],
+      );
       final r = Resolver.resolve([brownieV7, variation]);
       expect(r.lineFor(const LineKey('main', butter)), isNull);
       expect(amountOf(r, margarine), 150);
       // Stays first, where butter was.
       expect(r.lines.first.ingredientId, margarine);
 
-      final withAmount = v(51, 'Vegan', 2, basedOn: 70, lines: [
-        l(Op.replace, margarine, replaces: butter, amount: 130),
-      ]);
+      final withAmount = v(
+        51,
+        'Vegan',
+        2,
+        basedOn: 70,
+        lines: [l(Op.replace, margarine, replaces: butter, amount: 130)],
+      );
       expect(
         amountOf(Resolver.resolve([brownieV7, withAmount]), margarine),
         130,
@@ -216,33 +239,54 @@ void main() {
     });
 
     test('child can adjust an ingredient its parent replaced', () {
-      final mid = v(52, 'Vegan', 1, basedOn: 70, lines: [
-        l(Op.replace, margarine, replaces: butter),
-      ]);
-      final leaf = v(53, 'Vegan lite', 1, basedOn: 52, lines: [
-        l(Op.adjust, margarine, pct: -10),
-      ]);
+      final mid = v(
+        52,
+        'Vegan',
+        1,
+        basedOn: 70,
+        lines: [l(Op.replace, margarine, replaces: butter)],
+      );
+      final leaf = v(
+        53,
+        'Vegan lite',
+        1,
+        basedOn: 52,
+        lines: [l(Op.adjust, margarine, pct: -10)],
+      );
       final r = Resolver.resolve([brownieV7, mid, leaf]);
       expect(amountOf(r, margarine), closeTo(135, 1e-9));
     });
 
     test('remove deletes the line', () {
-      final variation = v(54, 'Eggless', 1, basedOn: 70, lines: [
-        l(Op.remove, eggs),
-      ]);
+      final variation = v(
+        54,
+        'Eggless',
+        1,
+        basedOn: 70,
+        lines: [l(Op.remove, eggs)],
+      );
       final r = Resolver.resolve([brownieV7, variation]);
       expect(r.lineFor(const LineKey('main', eggs)), isNull);
       expect(r.lines, hasLength(3));
     });
 
     test('same ingredient in two sections is two lines', () {
-      final master = v(60, 'Cake', 1, lines: [
-        l(Op.base, sugar, amount: 200, section: 'batter'),
-        l(Op.base, sugar, amount: 50, section: 'topping'),
-      ]);
-      final variation = v(61, 'Less sweet', 1, basedOn: 60, lines: [
-        l(Op.adjust, sugar, pct: -50, section: 'topping'),
-      ]);
+      final master = v(
+        60,
+        'Cake',
+        1,
+        lines: [
+          l(Op.base, sugar, amount: 200, section: 'batter'),
+          l(Op.base, sugar, amount: 50, section: 'topping'),
+        ],
+      );
+      final variation = v(
+        61,
+        'Less sweet',
+        1,
+        basedOn: 60,
+        lines: [l(Op.adjust, sugar, pct: -50, section: 'topping')],
+      );
       final r = Resolver.resolve([master, variation]);
       expect(amountOf(r, sugar, 'batter'), 200);
       expect(amountOf(r, sugar, 'topping'), 25);
@@ -250,9 +294,13 @@ void main() {
     });
 
     test('relative adjustments work on pieces', () {
-      final variation = v(62, 'Rich', 1, basedOn: 70, lines: [
-        l(Op.adjust, eggs, pct: 100),
-      ]);
+      final variation = v(
+        62,
+        'Rich',
+        1,
+        basedOn: 70,
+        lines: [l(Op.adjust, eggs, pct: 100)],
+      );
       final r = Resolver.resolve([brownieV7, variation]);
       final e = r.lineFor(const LineKey('main', eggs))!;
       expect(e.amount, 6);
@@ -260,13 +308,19 @@ void main() {
     });
 
     test('orphaned overrides are skipped with warnings', () {
-      final variation = v(63, 'Orphans', 1, basedOn: 70, lines: [
-        l(Op.adjust, vanilla, pct: 10),
-        l(Op.remove, vanilla),
-        l(Op.set, vanilla, amount: 5),
-        l(Op.replace, margarine, replaces: vanilla),
-        l(Op.adjust, sugar, pct: -20),
-      ]);
+      final variation = v(
+        63,
+        'Orphans',
+        1,
+        basedOn: 70,
+        lines: [
+          l(Op.adjust, vanilla, pct: 10),
+          l(Op.remove, vanilla),
+          l(Op.set, vanilla, amount: 5),
+          l(Op.replace, margarine, replaces: vanilla),
+          l(Op.adjust, sugar, pct: -20),
+        ],
+      );
       final r = Resolver.resolve([brownieV7, variation]);
       expect(r.warnings, hasLength(4));
       expect(r.warnings.every((w) => w.isOrphan && w.depth == 1), isTrue);
@@ -274,9 +328,13 @@ void main() {
     });
 
     test('add over an existing parent line warns and wins in place', () {
-      final variation = v(64, 'Vanilla', 1, basedOn: 70, lines: [
-        l(Op.add, sugar, amount: 210),
-      ]);
+      final variation = v(
+        64,
+        'Vanilla',
+        1,
+        basedOn: 70,
+        lines: [l(Op.add, sugar, amount: 210)],
+      );
       final r = Resolver.resolve([brownieV7, variation]);
       expect(amountOf(r, sugar), 210);
       expect(r.lines.map((x) => x.ingredientId), [butter, sugar, flour, eggs]);
@@ -284,12 +342,18 @@ void main() {
     });
 
     test('per-step overrides: replace, remove, insert', () {
-      final variation = v(65, 'Steps', 1, basedOn: 70, steps: [
-        s(StepOp.replace, 'mix', 'Whisk in sugar until pale'),
-        s(StepOp.remove, 'melt'),
-        s(StepOp.insert, 'swirl', 'Swirl in Biscoff', 'mix'),
-        s(StepOp.insert, 'preheat', 'Preheat oven'),
-      ]);
+      final variation = v(
+        65,
+        'Steps',
+        1,
+        basedOn: 70,
+        steps: [
+          s(StepOp.replace, 'mix', 'Whisk in sugar until pale'),
+          s(StepOp.remove, 'melt'),
+          s(StepOp.insert, 'swirl', 'Swirl in Biscoff', 'mix'),
+          s(StepOp.insert, 'preheat', 'Preheat oven'),
+        ],
+      );
       final r = Resolver.resolve([brownieV7, variation]);
       expect(r.steps.map((x) => x.key), ['preheat', 'mix', 'swirl', 'bake']);
       expect(r.steps[1].text, 'Whisk in sugar until pale');
@@ -299,11 +363,17 @@ void main() {
     });
 
     test('step orphans and missing anchors warn', () {
-      final variation = v(66, 'Steps', 1, basedOn: 70, steps: [
-        s(StepOp.replace, 'gone', 'x'),
-        s(StepOp.remove, 'gone'),
-        s(StepOp.insert, 'end', 'Dust with sugar', 'gone'),
-      ]);
+      final variation = v(
+        66,
+        'Steps',
+        1,
+        basedOn: 70,
+        steps: [
+          s(StepOp.replace, 'gone', 'x'),
+          s(StepOp.remove, 'gone'),
+          s(StepOp.insert, 'end', 'Dust with sugar', 'gone'),
+        ],
+      );
       final r = Resolver.resolve([brownieV7, variation]);
       expect(r.warnings.map((w) => w.kind), [
         WarningKind.orphanStep,

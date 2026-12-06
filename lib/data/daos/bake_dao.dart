@@ -68,17 +68,23 @@ class BakeDao extends DatabaseAccessor<AppDatabase> with _$BakeDaoMixin {
     ),
   );
 
-  Future<BakeEntry> bake(int id) async => _entry(
-    await (select(bakes)..where((b) => b.id.equals(id))).getSingle(),
-  );
+  Future<BakeEntry> bake(int id) async =>
+      _entry(await (select(bakes)..where((b) => b.id.equals(id))).getSingle());
 
   /// Bakes whose leaf version belongs to [recipeId], newest first.
   Future<List<BakeEntry>> bakesForRecipe(int recipeId) async {
-    final q = select(bakes).join([
-      innerJoin(recipeVersions, recipeVersions.id.equalsExp(bakes.leafVersionId)),
-    ])
-      ..where(recipeVersions.recipeId.equals(recipeId))
-      ..orderBy([OrderingTerm.desc(bakes.bakedAt), OrderingTerm.desc(bakes.id)]);
+    final q =
+        select(bakes).join([
+            innerJoin(
+              recipeVersions,
+              recipeVersions.id.equalsExp(bakes.leafVersionId),
+            ),
+          ])
+          ..where(recipeVersions.recipeId.equals(recipeId))
+          ..orderBy([
+            OrderingTerm.desc(bakes.bakedAt),
+            OrderingTerm.desc(bakes.id),
+          ]);
     final rows = await q.get();
     return [for (final r in rows) _entry(r.readTable(bakes))];
   }
@@ -91,11 +97,18 @@ class BakeDao extends DatabaseAccessor<AppDatabase> with _$BakeDaoMixin {
 
   /// Rating of the most recent rated bake, per recipe.
   Future<Map<int, int>> lastRatingByRecipe() async {
-    final q = select(bakes).join([
-      innerJoin(recipeVersions, recipeVersions.id.equalsExp(bakes.leafVersionId)),
-    ])
-      ..where(bakes.rating.isNotNull())
-      ..orderBy([OrderingTerm.asc(bakes.bakedAt), OrderingTerm.asc(bakes.id)]);
+    final q =
+        select(bakes).join([
+            innerJoin(
+              recipeVersions,
+              recipeVersions.id.equalsExp(bakes.leafVersionId),
+            ),
+          ])
+          ..where(bakes.rating.isNotNull())
+          ..orderBy([
+            OrderingTerm.asc(bakes.bakedAt),
+            OrderingTerm.asc(bakes.id),
+          ]);
     final out = <int, int>{};
     for (final r in await q.get()) {
       out[r.readTable(recipeVersions).recipeId] = r.readTable(bakes).rating!;

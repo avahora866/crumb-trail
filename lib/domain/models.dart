@@ -376,15 +376,9 @@ class ResolvedRecipe {
   };
 
   factory ResolvedRecipe.fromJson(Map<String, Object?> j) => ResolvedRecipe(
-    chain: [
-      for (final c in j['chain'] as List) ChainEntry.fromJson(_map(c)),
-    ],
-    lines: [
-      for (final l in j['lines'] as List) ResolvedLine.fromJson(_map(l)),
-    ],
-    steps: [
-      for (final s in j['steps'] as List) ResolvedStep.fromJson(_map(s)),
-    ],
+    chain: [for (final c in j['chain'] as List) ChainEntry.fromJson(_map(c))],
+    lines: [for (final l in j['lines'] as List) ResolvedLine.fromJson(_map(l))],
+    steps: [for (final s in j['steps'] as List) ResolvedStep.fromJson(_map(s))],
     warnings: [
       for (final w in (j['warnings'] as List? ?? const []))
         ResolveWarning(

@@ -26,7 +26,16 @@ class RecipeNode {
 
 /// Recipes (the inheritance tree) and the ingredient catalogue.
 @DriftAccessor(
-  tables: [Ingredients, Recipes, Branches, RecipeVersions, VersionLines, VersionSteps, Bakes, BakeChains],
+  tables: [
+    Ingredients,
+    Recipes,
+    Branches,
+    RecipeVersions,
+    VersionLines,
+    VersionSteps,
+    Bakes,
+    BakeChains,
+  ],
 )
 class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
   RecipeDao(super.attachedDatabase);
@@ -43,9 +52,10 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
   }) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) throw ArgumentError('Ingredient name is empty');
-    final existing = await (select(ingredients)
-          ..where((i) => i.name.lower().equals(trimmed.toLowerCase())))
-        .getSingleOrNull();
+    final existing =
+        await (select(ingredients)
+              ..where((i) => i.name.lower().equals(trimmed.toLowerCase())))
+            .getSingleOrNull();
     if (existing != null) return existing;
     final id = await into(ingredients).insert(
       IngredientsCompanion.insert(
@@ -78,7 +88,12 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
     required String name,
     List<VersionLine> lines = const [],
     List<VersionStep> steps = const [],
-  }) => _createRecipe(name: name, parentRecipeId: null, lines: lines, steps: steps);
+  }) => _createRecipe(
+    name: name,
+    parentRecipeId: null,
+    lines: lines,
+    steps: steps,
+  );
 
   /// Creates a variation with a main branch and an empty v1 built on the
   /// parent's current main head (no overrides = identical to the parent).
@@ -117,7 +132,11 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
       ),
     );
     final branchId = await into(branches).insert(
-      BranchesCompanion.insert(recipeId: recipeId, name: 'main', createdAt: now),
+      BranchesCompanion.insert(
+        recipeId: recipeId,
+        name: 'main',
+        createdAt: now,
+      ),
     );
     final versionId = await attachedDatabase.versionDao.insertVersion(
       recipeId: recipeId,
@@ -165,11 +184,15 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
       return 'It has variations. Archive it instead.';
     }
     final bakeCount = bakes.id.count();
-    final q = selectOnly(bakes).join([
-      innerJoin(recipeVersions, recipeVersions.id.equalsExp(bakes.leafVersionId)),
-    ])
-      ..addColumns([bakeCount])
-      ..where(recipeVersions.recipeId.equals(id));
+    final q =
+        selectOnly(bakes).join([
+            innerJoin(
+              recipeVersions,
+              recipeVersions.id.equalsExp(bakes.leafVersionId),
+            ),
+          ])
+          ..addColumns([bakeCount])
+          ..where(recipeVersions.recipeId.equals(id));
     final n = await q.map((r) => r.read(bakeCount)).getSingle();
     if ((n ?? 0) > 0) return 'It has bakes. Archive it instead.';
     return null;
@@ -180,11 +203,12 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
     final blocker = await deleteBlocker(id);
     if (blocker != null) throw StateError(blocker);
     final versionIds = recipeVersions.id;
-    final ids = await (selectOnly(recipeVersions)
-          ..addColumns([versionIds])
-          ..where(recipeVersions.recipeId.equals(id)))
-        .map((r) => r.read(versionIds)!)
-        .get();
+    final ids =
+        await (selectOnly(recipeVersions)
+              ..addColumns([versionIds])
+              ..where(recipeVersions.recipeId.equals(id)))
+            .map((r) => r.read(versionIds)!)
+            .get();
     await (update(recipes)..where((r) => r.id.equals(id))).write(
       const RecipesCompanion(mainBranchId: Value(null)),
     );
@@ -231,6 +255,8 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
       );
     }
 
-    return [for (final r in byParent[null] ?? const <RecipeRow>[]) await build(r, 0)];
+    return [
+      for (final r in byParent[null] ?? const <RecipeRow>[]) await build(r, 0),
+    ];
   }
 }

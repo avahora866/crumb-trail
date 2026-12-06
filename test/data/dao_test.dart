@@ -25,13 +25,44 @@ void main() {
     return db.recipeDao.createMaster(
       name: 'Brownie',
       lines: [
-        VersionLine(position: 0, ingredientId: butter, ingredientName: 'Butter', op: Op.base, amount: 150, unit: 'g'),
-        VersionLine(position: 1, ingredientId: sugar, ingredientName: 'Sugar', op: Op.base, amount: 200, unit: 'g'),
-        VersionLine(position: 2, ingredientId: vanilla, ingredientName: 'Vanilla', op: Op.base, amount: 5, unit: 'ml'),
+        VersionLine(
+          position: 0,
+          ingredientId: butter,
+          ingredientName: 'Butter',
+          op: Op.base,
+          amount: 150,
+          unit: 'g',
+        ),
+        VersionLine(
+          position: 1,
+          ingredientId: sugar,
+          ingredientName: 'Sugar',
+          op: Op.base,
+          amount: 200,
+          unit: 'g',
+        ),
+        VersionLine(
+          position: 2,
+          ingredientId: vanilla,
+          ingredientName: 'Vanilla',
+          op: Op.base,
+          amount: 5,
+          unit: 'ml',
+        ),
       ],
       steps: const [
-        VersionStep(stepKey: 'melt', op: StepOp.base, text: 'Melt butter', position: 0),
-        VersionStep(stepKey: 'bake', op: StepOp.base, text: 'Bake', position: 1),
+        VersionStep(
+          stepKey: 'melt',
+          op: StepOp.base,
+          text: 'Melt butter',
+          position: 0,
+        ),
+        VersionStep(
+          stepKey: 'bake',
+          op: StepOp.base,
+          text: 'Bake',
+          position: 1,
+        ),
       ],
     );
   }
@@ -73,12 +104,18 @@ void main() {
 
     // v1 is never mutated.
     final v1Data = await db.versionDao.loadVersion(v1.id);
-    expect(v1Data.lines.firstWhere((l) => l.ingredientName == 'Sugar').amount, 200);
+    expect(
+      v1Data.lines.firstWhere((l) => l.ingredientName == 'Sugar').amount,
+      200,
+    );
 
     final resolved = await db.versionDao.resolve(v2);
     expect(resolved.lineFor(resolved.lines[1].key)!.amount, 220);
 
-    final v3 = await db.versionDao.restore(branchId: await mainBranch(r), versionId: v1.id);
+    final v3 = await db.versionDao.restore(
+      branchId: await mainBranch(r),
+      versionId: v1.id,
+    );
     final r3 = await db.versionDao.resolve(v3);
     expect(r3.lines.firstWhere((l) => l.ingredientName == 'Sugar').amount, 200);
     final history = await db.versionDao.historyFor(await mainBranch(r));
@@ -90,53 +127,99 @@ void main() {
     final b = await brownie();
     final sugar = await ing('Sugar');
     final biscoffIng = await ing('Biscoff');
-    final v = await db.recipeDao.createVariation(parentRecipeId: b, name: 'Biscoff brownie');
+    final v = await db.recipeDao.createVariation(
+      parentRecipeId: b,
+      name: 'Biscoff brownie',
+    );
 
     // Empty v1 = identical to the parent.
-    var resolved = await db.versionDao.resolve((await db.versionDao.mainHead(v))!.id);
+    var resolved = await db.versionDao.resolve(
+      (await db.versionDao.mainHead(v))!.id,
+    );
     expect(resolved.lines.map((l) => l.amount), [150, 200, 5]);
     expect(await db.versionDao.behindInfo(v), isNull);
 
     await db.versionDao.saveEdit(
       branchId: await mainBranch(v),
       lines: [
-        VersionLine(position: 0, ingredientId: sugar, ingredientName: 'Sugar', op: Op.adjust, relativePct: -20),
-        VersionLine(position: 1, ingredientId: biscoffIng, ingredientName: 'Biscoff', op: Op.add, amount: 100, unit: 'g'),
+        VersionLine(
+          position: 0,
+          ingredientId: sugar,
+          ingredientName: 'Sugar',
+          op: Op.adjust,
+          relativePct: -20,
+        ),
+        VersionLine(
+          position: 1,
+          ingredientId: biscoffIng,
+          ingredientName: 'Biscoff',
+          op: Op.add,
+          amount: 100,
+          unit: 'g',
+        ),
       ],
       steps: const [],
     );
-    resolved = await db.versionDao.resolve((await db.versionDao.mainHead(v))!.id);
-    expect(resolved.lines.firstWhere((l) => l.ingredientName == 'Sugar').amount, closeTo(160, 1e-9));
+    resolved = await db.versionDao.resolve(
+      (await db.versionDao.mainHead(v))!.id,
+    );
+    expect(
+      resolved.lines.firstWhere((l) => l.ingredientName == 'Sugar').amount,
+      closeTo(160, 1e-9),
+    );
 
     // Parent moves: child stays on its version and is Behind.
     await setSugar(b, 250);
     final behind = await db.versionDao.behindInfo(v);
     expect(behind, isNotNull);
     expect(behind!.label, 'Behind Brownie v1 → v2');
-    resolved = await db.versionDao.resolve((await db.versionDao.mainHead(v))!.id);
-    expect(resolved.lines.firstWhere((l) => l.ingredientName == 'Sugar').amount, closeTo(160, 1e-9));
+    resolved = await db.versionDao.resolve(
+      (await db.versionDao.mainHead(v))!.id,
+    );
+    expect(
+      resolved.lines.firstWhere((l) => l.ingredientName == 'Sugar').amount,
+      closeTo(160, 1e-9),
+    );
 
     // Preview against the new parent head without saving.
     final preview = await db.versionDao.resolveOnBase(
       (await db.versionDao.mainHead(v))!.id,
       behind.toVersionId,
     );
-    expect(preview.lines.firstWhere((l) => l.ingredientName == 'Sugar').amount, closeTo(200, 1e-9));
+    expect(
+      preview.lines.firstWhere((l) => l.ingredientName == 'Sugar').amount,
+      closeTo(200, 1e-9),
+    );
 
     await db.versionDao.acceptParentUpdate(recipeId: v);
     expect(await db.versionDao.behindInfo(v), isNull);
-    resolved = await db.versionDao.resolve((await db.versionDao.mainHead(v))!.id);
-    expect(resolved.lines.firstWhere((l) => l.ingredientName == 'Sugar').amount, closeTo(200, 1e-9));
+    resolved = await db.versionDao.resolve(
+      (await db.versionDao.mainHead(v))!.id,
+    );
+    expect(
+      resolved.lines.firstWhere((l) => l.ingredientName == 'Sugar').amount,
+      closeTo(200, 1e-9),
+    );
   });
 
   test('accepting an update can drop orphaned overrides', () async {
     final b = await brownie();
     final vanilla = await ing('Vanilla');
-    final v = await db.recipeDao.createVariation(parentRecipeId: b, name: 'Extra vanilla');
+    final v = await db.recipeDao.createVariation(
+      parentRecipeId: b,
+      name: 'Extra vanilla',
+    );
     await db.versionDao.saveEdit(
       branchId: await mainBranch(v),
       lines: [
-        VersionLine(position: 0, ingredientId: vanilla, ingredientName: 'Vanilla', op: Op.set, amount: 10, unit: 'ml'),
+        VersionLine(
+          position: 0,
+          ingredientId: vanilla,
+          ingredientName: 'Vanilla',
+          op: Op.set,
+          amount: 10,
+          unit: 'ml',
+        ),
       ],
       steps: const [],
     );
@@ -149,11 +232,17 @@ void main() {
     );
     final childHead = (await db.versionDao.mainHead(v))!;
     final parentHead = (await db.versionDao.mainHead(b))!;
-    final preview = await db.versionDao.resolveOnBase(childHead.id, parentHead.id);
+    final preview = await db.versionDao.resolveOnBase(
+      childHead.id,
+      parentHead.id,
+    );
     final orphan = preview.warnings.single;
     expect(orphan.isOrphan, isTrue);
 
-    await db.versionDao.acceptParentUpdate(recipeId: v, dropLineIds: {orphan.line!.id!});
+    await db.versionDao.acceptParentUpdate(
+      recipeId: v,
+      dropLineIds: {orphan.line!.id!},
+    );
     final after = await headData(v);
     expect(after.lines, isEmpty);
     expect((await db.versionDao.resolve(after.id)).warnings, isEmpty);
@@ -161,15 +250,25 @@ void main() {
 
   test('branches: create, save, promote, abandon', () async {
     final b = await brownie();
-    final v = await db.recipeDao.createVariation(parentRecipeId: b, name: 'Child');
+    final v = await db.recipeDao.createVariation(
+      parentRecipeId: b,
+      name: 'Child',
+    );
     final v1 = (await db.versionDao.mainHead(b))!;
-    final branchId = await db.versionDao.createBranch(recipeId: b, fromVersionId: v1.id, name: 'salt-test');
+    final branchId = await db.versionDao.createBranch(
+      recipeId: b,
+      fromVersionId: v1.id,
+      name: 'salt-test',
+    );
 
     // Saving on the branch does not move main, and the child is not Behind.
     final head = await headData(b);
     final onBranch = await db.versionDao.saveEdit(
       branchId: branchId,
-      lines: [for (final l in head.lines) l.ingredientName == 'Sugar' ? l.copyWith(amount: 180) : l],
+      lines: [
+        for (final l in head.lines)
+          l.ingredientName == 'Sugar' ? l.copyWith(amount: 180) : l,
+      ],
       steps: head.steps,
     );
     expect((await db.versionDao.mainHead(b))!.id, v1.id);
@@ -178,7 +277,11 @@ void main() {
 
     // Branch names are unique per recipe.
     expect(
-      () => db.versionDao.createBranch(recipeId: b, fromVersionId: v1.id, name: 'salt-test'),
+      () => db.versionDao.createBranch(
+        recipeId: b,
+        fromVersionId: v1.id,
+        name: 'salt-test',
+      ),
       throwsA(anything),
     );
 
@@ -192,11 +295,19 @@ void main() {
 
     // A promoted branch is frozen.
     expect(
-      () => db.versionDao.saveEdit(branchId: branchId, lines: const [], steps: const []),
+      () => db.versionDao.saveEdit(
+        branchId: branchId,
+        lines: const [],
+        steps: const [],
+      ),
       throwsStateError,
     );
 
-    final other = await db.versionDao.createBranch(recipeId: b, fromVersionId: v1.id, name: 'dead-end');
+    final other = await db.versionDao.createBranch(
+      recipeId: b,
+      fromVersionId: v1.id,
+      name: 'dead-end',
+    );
     await db.versionDao.abandon(other);
     final visible = await db.versionDao.branchesFor(b);
     expect(visible.map((x) => x.name), ['main', 'salt-test']);
@@ -205,31 +316,56 @@ void main() {
     expect(() => db.versionDao.abandon(all.first.id), throwsStateError);
   });
 
-  test('promoting an old variation branch keeps main\'s accepted parent link', () async {
-    final b = await brownie();
-    final v = await db.recipeDao.createVariation(parentRecipeId: b, name: 'Child');
-    final childV1 = (await db.versionDao.mainHead(v))!;
-    final test = await db.versionDao.createBranch(recipeId: v, fromVersionId: childV1.id, name: 'test');
-    await setSugar(b, 260);
-    await db.versionDao.acceptParentUpdate(recipeId: v);
-    final acceptedLink = (await db.versionDao.mainHead(v))!.basedOnVersionId;
+  test(
+    'promoting an old variation branch keeps main\'s accepted parent link',
+    () async {
+      final b = await brownie();
+      final v = await db.recipeDao.createVariation(
+        parentRecipeId: b,
+        name: 'Child',
+      );
+      final childV1 = (await db.versionDao.mainHead(v))!;
+      final test = await db.versionDao.createBranch(
+        recipeId: v,
+        fromVersionId: childV1.id,
+        name: 'test',
+      );
+      await setSugar(b, 260);
+      await db.versionDao.acceptParentUpdate(recipeId: v);
+      final acceptedLink = (await db.versionDao.mainHead(v))!.basedOnVersionId;
 
-    await db.versionDao.promote(test);
-    expect((await db.versionDao.mainHead(v))!.basedOnVersionId, acceptedLink);
-    expect(await db.versionDao.behindInfo(v), isNull);
-  });
+      await db.versionDao.promote(test);
+      expect((await db.versionDao.mainHead(v))!.basedOnVersionId, acceptedLink);
+      expect(await db.versionDao.behindInfo(v), isNull);
+    },
+  );
 
   test('bake freezes the resolved recipe and chain', () async {
     final b = await brownie();
     final sugar = await ing('Sugar');
-    final v = await db.recipeDao.createVariation(parentRecipeId: b, name: 'Biscoff');
+    final v = await db.recipeDao.createVariation(
+      parentRecipeId: b,
+      name: 'Biscoff',
+    );
     await db.versionDao.saveEdit(
       branchId: await mainBranch(v),
-      lines: [VersionLine(position: 0, ingredientId: sugar, ingredientName: 'Sugar', op: Op.adjust, relativePct: -20)],
+      lines: [
+        VersionLine(
+          position: 0,
+          ingredientId: sugar,
+          ingredientName: 'Sugar',
+          op: Op.adjust,
+          relativePct: -20,
+        ),
+      ],
       steps: const [],
     );
     final leaf = (await db.versionDao.mainHead(v))!;
-    final bakeId = await db.bakeDao.logBake(leafVersionId: leaf.id, rating: 8, notes: 'fudgy');
+    final bakeId = await db.bakeDao.logBake(
+      leafVersionId: leaf.id,
+      rating: 8,
+      notes: 'fudgy',
+    );
 
     final chain = await db.bakeDao.chainOf(bakeId);
     expect(chain.map((c) => c.depth), [0, 1]);
@@ -239,34 +375,65 @@ void main() {
     await setSugar(b, 400);
     await db.versionDao.acceptParentUpdate(recipeId: v);
     final bake = await db.bakeDao.bake(bakeId);
-    expect(bake.snapshot.lines.firstWhere((l) => l.ingredientName == 'Sugar').amount, closeTo(160, 1e-9));
+    expect(
+      bake.snapshot.lines.firstWhere((l) => l.ingredientName == 'Sugar').amount,
+      closeTo(160, 1e-9),
+    );
     expect(bake.chainLabel, 'Brownie v1 → Biscoff v2');
 
     expect((await db.bakeDao.bakesForRecipe(v)).single.row.rating, 8);
     expect((await db.bakeDao.lastRatingByRecipe())[v], 8);
-    expect(() => db.bakeDao.logBake(leafVersionId: leaf.id, rating: 11), throwsArgumentError);
+    expect(
+      () => db.bakeDao.logBake(leafVersionId: leaf.id, rating: 11),
+      throwsArgumentError,
+    );
   });
 
-  test('delete rules: blocked with variations or bakes; leaf allowed', () async {
-    final b = await brownie();
-    final v = await db.recipeDao.createVariation(parentRecipeId: b, name: 'Child');
-    expect(await db.recipeDao.deleteBlocker(b), contains('variations'));
-    expect(() => db.recipeDao.deleteRecipe(b), throwsStateError);
+  test(
+    'delete rules: blocked with variations or bakes; leaf allowed',
+    () async {
+      final b = await brownie();
+      final v = await db.recipeDao.createVariation(
+        parentRecipeId: b,
+        name: 'Child',
+      );
+      expect(await db.recipeDao.deleteBlocker(b), contains('variations'));
+      expect(() => db.recipeDao.deleteRecipe(b), throwsStateError);
 
-    final baked = await db.recipeDao.createVariation(parentRecipeId: b, name: 'Baked');
-    await db.bakeDao.logBake(leafVersionId: (await db.versionDao.mainHead(baked))!.id);
-    expect(await db.recipeDao.deleteBlocker(baked), contains('bakes'));
+      final baked = await db.recipeDao.createVariation(
+        parentRecipeId: b,
+        name: 'Baked',
+      );
+      await db.bakeDao.logBake(
+        leafVersionId: (await db.versionDao.mainHead(baked))!.id,
+      );
+      expect(await db.recipeDao.deleteBlocker(baked), contains('bakes'));
 
-    await db.versionDao.saveEdit(branchId: await mainBranch(v), lines: const [], steps: const []);
-    await db.versionDao.createBranch(recipeId: v, fromVersionId: (await db.versionDao.mainHead(v))!.id, name: 'x');
-    await db.recipeDao.deleteRecipe(v);
-    expect((await db.recipeDao.childrenOf(b)).map((r) => r.name), ['Baked']);
-  });
+      await db.versionDao.saveEdit(
+        branchId: await mainBranch(v),
+        lines: const [],
+        steps: const [],
+      );
+      await db.versionDao.createBranch(
+        recipeId: v,
+        fromVersionId: (await db.versionDao.mainHead(v))!.id,
+        name: 'x',
+      );
+      await db.recipeDao.deleteRecipe(v);
+      expect((await db.recipeDao.childrenOf(b)).map((r) => r.name), ['Baked']);
+    },
+  );
 
   test('cycle guard and tree', () async {
     final b = await brownie();
-    final v = await db.recipeDao.createVariation(parentRecipeId: b, name: 'Child');
-    final g = await db.recipeDao.createVariation(parentRecipeId: v, name: 'Grandchild');
+    final v = await db.recipeDao.createVariation(
+      parentRecipeId: b,
+      name: 'Child',
+    );
+    final g = await db.recipeDao.createVariation(
+      parentRecipeId: v,
+      name: 'Grandchild',
+    );
     expect(await db.recipeDao.isSelfOrDescendant(b, g), isTrue);
     expect(await db.recipeDao.isSelfOrDescendant(g, b), isFalse);
 
@@ -281,7 +448,10 @@ void main() {
     await db.versionDao.acceptParentUpdate(recipeId: v);
     final tree2 = await db.recipeDao.tree();
     expect(tree2.single.children.single.behindLabel, isNull);
-    expect(tree2.single.children.single.children.single.behindLabel, 'Behind Child v1 → v2');
+    expect(
+      tree2.single.children.single.children.single.behindLabel,
+      'Behind Child v1 → v2',
+    );
 
     await db.recipeDao.setArchived(v, true);
     expect((await db.recipeDao.tree()).single.children, isEmpty);

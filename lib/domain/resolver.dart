@@ -65,14 +65,16 @@ class Resolver {
               // The parent now has the same ingredient the child added. The
               // child's line wins (in place), but say so: it is no longer
               // an addition, it behaves like a set.
-              warnings.add(ResolveWarning(
-                kind: WarningKind.shadowedAdd,
-                depth: depth,
-                line: line,
-                message:
-                    '$who adds ${line.ingredientName} (${line.section}), '
-                    'which the parent already has; the added amount wins',
-              ));
+              warnings.add(
+                ResolveWarning(
+                  kind: WarningKind.shadowedAdd,
+                  depth: depth,
+                  line: line,
+                  message:
+                      '$who adds ${line.ingredientName} (${line.section}), '
+                      'which the parent already has; the added amount wins',
+                ),
+              );
               lines[i] = added;
             } else {
               lines.add(added);
@@ -107,15 +109,17 @@ class Resolver {
             // the end of the list.
             lines[i] = replaced;
             if (clash >= 0 && clash != i) {
-              warnings.add(ResolveWarning(
-                kind: WarningKind.shadowedAdd,
-                depth: depth,
-                line: line,
-                message:
-                    '$who replaces ${line.replacesIngredientName ?? 'a line'} '
-                    'with ${line.ingredientName}, which was already in '
-                    '${line.section}; the earlier line was dropped',
-              ));
+              warnings.add(
+                ResolveWarning(
+                  kind: WarningKind.shadowedAdd,
+                  depth: depth,
+                  line: line,
+                  message:
+                      '$who replaces ${line.replacesIngredientName ?? 'a line'} '
+                      'with ${line.ingredientName}, which was already in '
+                      '${line.section}; the earlier line was dropped',
+                ),
+              );
               lines.removeAt(clash);
             }
           case Op.set:
@@ -153,20 +157,19 @@ class Resolver {
         final index = indexOfStep(step.stepKey);
         switch (step.op) {
           case StepOp.base:
-            steps.add(ResolvedStep(
-              key: step.stepKey,
-              text: step.text ?? '',
-              depth: depth,
-            ));
+            steps.add(
+              ResolvedStep(
+                key: step.stepKey,
+                text: step.text ?? '',
+                depth: depth,
+              ),
+            );
           case StepOp.replace:
             if (index < 0) {
               warnings.add(_orphanStep(who, depth, step, 'replace'));
               continue;
             }
-            steps[index] = steps[index].copyWith(
-              text: step.text,
-              depth: depth,
-            );
+            steps[index] = steps[index].copyWith(text: step.text, depth: depth);
           case StepOp.remove:
             if (index < 0) {
               warnings.add(_orphanStep(who, depth, step, 'remove'));
@@ -184,14 +187,16 @@ class Resolver {
             } else {
               final after = indexOfStep(step.afterStepKey!);
               if (after < 0) {
-                warnings.add(ResolveWarning(
-                  kind: WarningKind.missingAnchor,
-                  depth: depth,
-                  step: step,
-                  message:
-                      '$who inserts a step after one that no longer exists; '
-                      'added at the end',
-                ));
+                warnings.add(
+                  ResolveWarning(
+                    kind: WarningKind.missingAnchor,
+                    depth: depth,
+                    step: step,
+                    message:
+                        '$who inserts a step after one that no longer exists; '
+                        'added at the end',
+                  ),
+                );
                 steps.add(newStep);
               } else {
                 steps.insert(after + 1, newStep);

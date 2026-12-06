@@ -1,0 +1,70 @@
+import 'package:go_router/go_router.dart';
+
+import 'accept_update_screen.dart';
+import 'bake_screens.dart';
+import 'compare_screen.dart';
+import 'editor_screen.dart';
+import 'history_screen.dart';
+import 'home_screen.dart';
+import 'recipe_detail_screen.dart';
+import 'settings_screen.dart';
+
+int _id(GoRouterState s, [String name = 'id']) =>
+    int.parse(s.pathParameters[name]!);
+
+GoRouter buildRouter() => GoRouter(
+  routes: [
+    GoRoute(path: '/', builder: (c, s) => const HomeScreen()),
+    GoRoute(path: '/settings', builder: (c, s) => const SettingsScreen()),
+    GoRoute(
+      path: '/new',
+      builder: (c, s) =>
+          EditorScreen(newName: s.uri.queryParameters['name'] ?? 'New recipe'),
+    ),
+    GoRoute(
+      path: '/recipe/:id',
+      builder: (c, s) => RecipeDetailScreen(recipeId: _id(s)),
+      routes: [
+        GoRoute(
+          path: 'edit',
+          builder: (c, s) => EditorScreen(recipeId: _id(s)),
+        ),
+        GoRoute(
+          path: 'history',
+          builder: (c, s) => HistoryScreen(recipeId: _id(s)),
+        ),
+        GoRoute(
+          path: 'bakes',
+          builder: (c, s) => BakeLogScreen(recipeId: _id(s)),
+        ),
+        GoRoute(
+          path: 'accept',
+          builder: (c, s) => AcceptUpdateScreen(recipeId: _id(s)),
+        ),
+        GoRoute(
+          path: 'preview/:own/:base',
+          builder: (c, s) => PreviewScreen(
+            recipeId: _id(s),
+            ownVersionId: _id(s, 'own'),
+            baseVersionId: _id(s, 'base'),
+          ),
+        ),
+      ],
+    ),
+    GoRoute(
+      path: '/version/:id',
+      builder: (c, s) => VersionScreen(versionId: _id(s)),
+    ),
+    GoRoute(
+      path: '/bake/:id',
+      builder: (c, s) => BakeSnapshotScreen(bakeId: _id(s)),
+    ),
+    GoRoute(
+      path: '/compare',
+      builder: (c, s) => CompareScreen(
+        a: s.uri.queryParameters['a']!,
+        b: s.uri.queryParameters['b']!,
+      ),
+    ),
+  ],
+);

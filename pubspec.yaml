@@ -1,5 +1,5 @@
 name: crumb_trail
-description: "A new Flutter project."
+description: "Offline recipe versioning: versions, branches and inheriting variations."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -45,6 +45,7 @@ dependencies:
   archive: ^4.7.1
   intl: ^0.20.3
   drift_flutter: ^0.3.1
+  sqlite3: ^3.9.3
 
 dev_dependencies:
   flutter_test:

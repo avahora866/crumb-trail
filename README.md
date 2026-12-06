@@ -1,17 +1,48 @@
-# crumb_trail
+# Crumb Trail
 
-A new Flutter project.
+An offline-first Android app (Flutter + SQLite) for developing recipes over time. Every
+change is a new version, experiments live on branches, and variations inherit from a parent
+recipe. When the parent moves on, a variation is flagged **Behind**, and you choose when to
+take the change.
 
-## Getting Started
+## Running
 
-This project is a starting point for a Flutter application.
+```sh
+flutter pub get
+flutter run            # on an Android device or emulator
+flutter test           # resolver, DAO, backup and UI flow tests
+dart run build_runner build   # after changing tables or DAOs (generated files are committed)
+```
 
-A few resources to get you started if this is your first Flutter project:
+## Layout
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+| Layer  | Where | What |
+|--------|-------|------|
+| Domain | `lib/domain/` | Pure Dart, no Flutter: `models.dart`, `resolver.dart` (`ChainBuilder`, `Resolver`), `version_diff.dart` |
+| Data   | `lib/data/` | Drift tables (the eight tables of the design) and DAOs: `RecipeDao`, `VersionDao`, `BakeDao` |
+| State  | `lib/state/` | Riverpod providers. Each write bumps `dbRevisionProvider`, so read providers refetch. |
+| UI     | `lib/ui/` | Recipe tree, detail, editor, branches & history, compare, bake log, accept update, settings |
+| Backup | `lib/backup/` | Zip export (`VACUUM INTO` + photos + manifest), validated import |
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Design decisions made while implementing
+
+- **Promote and restore keep the main branch's parent link.** If a variation's test branch
+  was forked before main accepted a parent update, copying the branch's `based_on_version_id`
+  would quietly undo that accept. The new main version copies the branch's lines and steps
+  but stays built on the parent version main already uses.
+- **Replace keeps the line's position.** The pseudocode removes and re-inserts the map
+  entry, which would move a replaced ingredient to the end of the list.
+- **An `add` whose ingredient the parent now also has** wins in place and raises a
+  `shadowedAdd` warning. Without the warning the overlap would go unnoticed.
+- **A new master is created on its first save**, so it never starts with an empty v1.
+- **Settings** (units shown, last export date) live in `settings.json` next to the
+  database, so the schema stays at eight tables and an import doesn't overwrite them.
+- **`sqlite3_flutter_libs` is replaced by `drift_flutter`.** With `sqlite3` 3.x the old
+  package is a no-op.
+- **Android Auto Backup** includes only the database and settings (`res/xml/*backup*`).
+  Photos are covered by the zip export.
+
+## Not yet built (per the design's milestone 8)
+
+Bake photos (`bake_photo` table, `image_picker`) and batch-relative amounts. The backup
+already includes a `photos/` folder if one exists.
