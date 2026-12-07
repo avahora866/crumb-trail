@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Crumb Trail mark: a trail of crumbs that forks into a branch. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M37.63,78.37a3.39,3.39 0 1,0 6.77,0a3.39,3.39 0 1,0 -6.77,0ZM37.06,68.02a3.95,3.95 0 1,0 7.90,0a3.95,3.95 0 1,0 -7.90,0ZM36.50,56.73a4.52,4.52 0 1,0 9.03,0a4.52,4.52 0 1,0 -9.03,0ZM37.06,44.50a3.95,3.95 0 1,0 7.90,0a3.95,3.95 0 1,0 -7.90,0ZM37.63,33.21a3.39,3.39 0 1,0 6.77,0a3.39,3.39 0 1,0 -6.77,0ZM45.53,48.26a3.95,3.95 0 1,0 7.90,0a3.95,3.95 0 1,0 -7.90,0ZM53.44,40.73a4.52,4.52 0 1,0 9.03,0a4.52,4.52 0 1,0 -9.03,0ZM59.46,32.27a6.02,6.02 0 1,0 12.04,0a6.02,6.02 0 1,0 -12.04,0Z" />
+</vector>
