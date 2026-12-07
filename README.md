@@ -7,6 +7,8 @@ take the change.
 
 ## Running
 
+Requires Flutter 3.44.9 (Dart 3.12.2) or later on the 3.x line.
+
 ```sh
 flutter pub get
 flutter run            # on an Android device or emulator
