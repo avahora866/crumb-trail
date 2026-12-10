@@ -1,8 +1,19 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Release signing key: android/key.properties (kept out of git), or the
+// CRUMB_KEYSTORE* environment variables. See README "Signing".
+val keyProps = Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun signingValue(prop: String, env: String): String? =
+    keyProps.getProperty(prop) ?: System.getenv(env)
 
 android {
     namespace = "dev.crumbtrail.crumb_trail"
@@ -29,11 +40,22 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            val store = signingValue("storeFile", "CRUMB_KEYSTORE")
+            if (store != null) {
+                storeFile = rootProject.file(store)
+                storePassword = signingValue("storePassword", "CRUMB_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "CRUMB_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "CRUMB_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            val release = signingConfigs.getByName("release")
+            if (release.storeFile != null) signingConfig = release
         }
     }
 }
@@ -46,4 +68,15 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// A release signed with another key won't install over the app on your
+// phone, so refuse to build one without the key (debug builds are fine).
+gradle.taskGraph.whenReady {
+    val wantsRelease = allTasks.any { it.project == project && it.name.contains("Release") }
+    if (wantsRelease && android.signingConfigs.getByName("release").storeFile == null) {
+        throw GradleException(
+            "No release signing key: add android/key.properties or set CRUMB_KEYSTORE (see README, Signing)."
+        )
+    }
 }

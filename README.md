@@ -16,6 +16,32 @@ flutter test           # resolver, DAO, backup and UI flow tests
 dart run build_runner build   # after changing tables or DAOs (generated files are committed)
 ```
 
+## Signing
+
+Release APKs must be signed with the app's permanent key, or Android refuses to
+install them over the copy on the phone. The key is **not in git**. Keep
+`crumb-trail.jks` somewhere safe: if it's lost, the next APK can only be installed
+after uninstalling, which deletes the app's data unless you exported a backup first.
+
+To build a release, put the keystore at `android/crumb-trail.jks` and create
+`android/key.properties` (also ignored by git):
+
+```
+storeFile=crumb-trail.jks
+storePassword=android
+keyAlias=androiddebugkey
+keyPassword=android
+```
+
+Or set `CRUMB_KEYSTORE` (path relative to `android/`), `CRUMB_KEYSTORE_PASSWORD`,
+`CRUMB_KEY_ALIAS` and `CRUMB_KEY_PASSWORD`. A release build without a key stops
+with an error instead of signing with a different one; debug builds don't need it.
+
+The key is the one the first APKs were signed with (SHA-256
+`12:E8:44:03:…:3A:D2:10`), kept so updates install over them. Its certificate is
+named "Android Debug", which is fine for installing it yourself but not accepted
+by the Play Store.
+
 ## Layout
 
 | Layer  | Where | What |
