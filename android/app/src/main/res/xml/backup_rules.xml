@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and lower. Auto Backup is capped at 25 MB per app, so only the
+     recipe database is included; photos are covered by the zip export. The
+     database lives in getApplicationDocumentsDirectory() = <data>/app_flutter. -->
+<full-backup-content>
+    <include domain="root" path="app_flutter/crumb_trail.sqlite" />
+    <include domain="root" path="app_flutter/settings.json" />
+</full-backup-content>
