@@ -182,6 +182,10 @@ class ResolvedLine {
   /// For [Op.adjust], the percentage applied by that level.
   final double? lastPct;
 
+  /// Ingredients this line replaced on the way down the chain, oldest first.
+  /// Lets a step that mentions butter find the margarine that replaced it.
+  final List<int> replacedIds;
+
   const ResolvedLine({
     required this.section,
     required this.ingredientId,
@@ -192,6 +196,7 @@ class ResolvedLine {
     required this.fixed,
     required this.lastOp,
     this.lastPct,
+    this.replacedIds = const [],
   });
 
   LineKey get key => LineKey(section, ingredientId);
@@ -205,6 +210,7 @@ class ResolvedLine {
     bool? fixed,
     Op? lastOp,
     double? lastPct,
+    List<int>? replacedIds,
   }) => ResolvedLine(
     section: section,
     ingredientId: ingredientId ?? this.ingredientId,
@@ -215,6 +221,7 @@ class ResolvedLine {
     fixed: fixed ?? this.fixed,
     lastOp: lastOp ?? this.lastOp,
     lastPct: lastPct,
+    replacedIds: replacedIds ?? this.replacedIds,
   );
 
   Map<String, Object?> toJson() => {
@@ -227,6 +234,7 @@ class ResolvedLine {
     'fixed': fixed,
     'op': lastOp.name,
     if (lastPct != null) 'pct': lastPct,
+    if (replacedIds.isNotEmpty) 'replaced': replacedIds,
   };
 
   factory ResolvedLine.fromJson(Map<String, Object?> j) => ResolvedLine(
@@ -239,6 +247,9 @@ class ResolvedLine {
     fixed: j['fixed'] as bool,
     lastOp: Op.parse(j['op'] as String),
     lastPct: (j['pct'] as num?)?.toDouble(),
+    replacedIds: [
+      for (final i in (j['replaced'] as List? ?? const [])) i as int,
+    ],
   );
 }
 
@@ -362,6 +373,19 @@ class ResolvedRecipe {
   ResolvedLine? lineFor(LineKey key) {
     for (final l in lines) {
       if (l.key == key) return l;
+    }
+    return null;
+  }
+
+  /// The line for [key], or the line that replaced it further down the chain.
+  ResolvedLine? lineFollowing(LineKey key) {
+    final exact = lineFor(key);
+    if (exact != null) return exact;
+    for (final l in lines) {
+      if (l.section == key.section &&
+          l.replacedIds.contains(key.ingredientId)) {
+        return l;
+      }
     }
     return null;
   }

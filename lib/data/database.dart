@@ -28,7 +28,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Bumped with every migration; also written to SQLite's user_version, which
   /// backup import checks before replacing the database.
-  static const currentSchemaVersion = 1;
+  static const currentSchemaVersion = 2;
 
   final int Function() _clock;
 
@@ -41,6 +41,11 @@ class AppDatabase extends _$AppDatabase {
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(recipes, recipes.description);
+      }
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },

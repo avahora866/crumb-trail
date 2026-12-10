@@ -126,7 +126,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       final ok = await confirm(
         context,
         title: 'Replace everything?',
-        body: 'All recipes, versions and bakes on this phone are replaced by the backup.',
+        body:
+            'All recipes, versions and bakes on this phone are replaced by the backup.',
         action: 'Replace',
       );
       if (!ok) {

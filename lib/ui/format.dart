@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../domain/models.dart';
+import '../domain/step_text.dart';
 import '../state/settings.dart';
 
 final _dateFmt = DateFormat('d MMM yyyy');
@@ -28,9 +29,38 @@ String formatAmount(
     if (unit == 'g') return '${(amount / 28.3495).toStringAsFixed(2)} oz';
     if (unit == 'ml') return '${(amount / 29.5735).toStringAsFixed(2)} fl oz';
   }
+  if (unit == 'tsp' || unit == 'tbsp' || unit == 'pinch') {
+    return '${formatSpoon(amount)} $unit';
+  }
   if (unit == 'pcs') return '${formatNumber(amount)} pcs';
   return '${formatNumber(amount)} $unit';
 }
+
+const _fractions = [
+  (0.25, '¼'),
+  (0.5, '½'),
+  (0.75, '¾'),
+  (1 / 3, '⅓'),
+  (2 / 3, '⅔'),
+  (0.125, '⅛'),
+];
+
+/// Spoon amounts read better as fractions: 0.5 -> ½, 1.25 -> 1¼.
+String formatSpoon(double amount) {
+  final whole = amount.floor();
+  final frac = amount - whole;
+  for (final (value, glyph) in _fractions) {
+    if ((frac - value).abs() < 0.01) return whole == 0 ? glyph : '$whole$glyph';
+  }
+  return formatNumber(amount);
+}
+
+/// Step text with ingredient links shown as their resolved amounts.
+String renderStep(
+  String text,
+  ResolvedRecipe recipe, [
+  UnitSystem system = UnitSystem.metric,
+]) => StepText.render(text, recipe, (a, u) => formatAmount(a, u, system));
 
 String formatPct(double pct) {
   final sign = pct > 0 ? '+' : (pct < 0 ? '−' : '');

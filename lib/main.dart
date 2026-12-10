@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'data/database.dart';
 import 'state/providers.dart';
 import 'ui/router.dart';
+import 'ui/share_receiver.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,6 +17,7 @@ Future<void> main() async {
     docsDir: docs,
     dbPath: p.join(docs.path, 'crumb_trail.sqlite'),
   );
+  final router = buildRouter();
   runApp(
     ProviderScope(
       overrides: [
@@ -31,8 +33,11 @@ Future<void> main() async {
           ),
         ),
       ],
-      child: CrumbTrailApp(router: buildRouter()),
+      child: CrumbTrailApp(router: router),
     ),
+  );
+  WidgetsBinding.instance.addPostFrameCallback(
+    (_) => ShareReceiver(router).start(),
   );
 }
 

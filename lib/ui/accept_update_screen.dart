@@ -85,7 +85,11 @@ final acceptPlanProvider = FutureProvider.family<AcceptPlan?, int>((
         .where((x) => x.key == s.stepKey)
         .firstOrNull;
     if (before != null && after != null && before.text != after.text) {
-      stepConflicts.add((s, before.text, after.text));
+      stepConflicts.add((
+        s,
+        renderStep(before.text, parentBefore),
+        renderStep(after.text, parentAfter),
+      ));
     }
   }
   final fixedLines = <(VersionLine, ResolvedLine, ResolvedLine)>[];
@@ -230,7 +234,9 @@ class _AcceptUpdateScreenState extends ConsumerState<AcceptUpdateScreen> {
                                 onChanged: (v) => setState(
                                   () => _setDropped(null, own.id, v ?? false),
                                 ),
-                                title: Text('Yours: ${own.text}'),
+                                title: Text(
+                                  'Yours: ${renderStep(own.text ?? '', p.proposed)}',
+                                ),
                                 subtitle: Text(
                                   'Parent was: $before\nParent now: $after\n☐ = keep yours, ☑ = use the parent\'s',
                                 ),

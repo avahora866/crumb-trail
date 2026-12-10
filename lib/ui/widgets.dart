@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/database.dart';
 import '../domain/models.dart';
+import '../domain/recipe_parser.dart' show storedUnits;
 import '../state/providers.dart';
 import '../state/settings.dart';
 import 'format.dart';
@@ -293,10 +294,9 @@ Future<IngredientChoice?> pickIngredient(
                     const SizedBox(width: 12),
                     DropdownButton<String>(
                       value: unit,
-                      items: const [
-                        DropdownMenuItem(value: 'g', child: Text('g')),
-                        DropdownMenuItem(value: 'ml', child: Text('ml')),
-                        DropdownMenuItem(value: 'pcs', child: Text('pcs')),
+                      items: [
+                        for (final u in storedUnits)
+                          DropdownMenuItem(value: u, child: Text(u)),
                       ],
                       onChanged: (u) => setState(() => unit = u ?? 'g'),
                     ),
@@ -446,7 +446,7 @@ class ResolvedRecipeView extends ConsumerWidget {
                 ),
                 Expanded(
                   child: Text(
-                    resolved.steps[i].text,
+                    renderStep(resolved.steps[i].text, resolved, units),
                     style: theme.textTheme.bodyLarge,
                   ),
                 ),

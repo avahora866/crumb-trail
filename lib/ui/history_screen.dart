@@ -165,7 +165,8 @@ class _BranchSection extends ConsumerWidget {
                           final ok = await confirm(
                             context,
                             title: 'Abandon ${b.name}?',
-                            body: 'It is hidden by default. Its versions and bakes stay.',
+                            body:
+                                'It is hidden by default. Its versions and bakes stay.',
                             action: 'Abandon',
                           );
                           if (!ok || !context.mounted) return;

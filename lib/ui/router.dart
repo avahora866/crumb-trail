@@ -5,6 +5,7 @@ import 'bake_screens.dart';
 import 'compare_screen.dart';
 import 'editor_screen.dart';
 import 'history_screen.dart';
+import 'import_screen.dart';
 import 'home_screen.dart';
 import 'recipe_detail_screen.dart';
 import 'settings_screen.dart';
@@ -15,6 +16,17 @@ int _id(GoRouterState s, [String name = 'id']) =>
 GoRouter buildRouter() => GoRouter(
   routes: [
     GoRoute(path: '/', builder: (c, s) => const HomeScreen()),
+    GoRoute(
+      path: '/import',
+      builder: (c, s) {
+        int? q(String k) => int.tryParse(s.uri.queryParameters[k] ?? '');
+        return ImportScreen(
+          recipeId: q('into'),
+          branchId: q('branch'),
+          initialText: s.extra as String?,
+        );
+      },
+    ),
     GoRoute(path: '/settings', builder: (c, s) => const SettingsScreen()),
     GoRoute(
       path: '/new',

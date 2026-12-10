@@ -20,6 +20,11 @@ class HomeScreen extends ConsumerWidget {
         title: const Text('Crumb Trail'),
         actions: [
           IconButton(
+            tooltip: 'Paste recipe',
+            icon: const Icon(Icons.content_paste),
+            onPressed: () => context.push('/import'),
+          ),
+          IconButton(
             tooltip: showArchived ? 'Hide archived' : 'Show archived',
             icon: Icon(
               showArchived ? Icons.inventory_2 : Icons.inventory_2_outlined,
@@ -42,12 +47,23 @@ class HomeScreen extends ConsumerWidget {
         value: tree,
         builder: (nodes) {
           if (nodes.isEmpty) {
-            return const Center(
+            return Center(
               child: Padding(
-                padding: EdgeInsets.all(32),
-                child: Text(
-                  'No recipes yet.\nCreate a master recipe, then build variations on it.',
-                  textAlign: TextAlign.center,
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'No recipes yet.\nCreate a master recipe, then build variations on it.',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      onPressed: () => context.push('/import'),
+                      icon: const Icon(Icons.content_paste),
+                      label: const Text('Paste a recipe'),
+                    ),
+                  ],
                 ),
               ),
             );

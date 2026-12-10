@@ -32,6 +32,9 @@ class Recipes extends Table {
       integer().named('main_branch_id').nullable().references(Branches, #id)();
   IntColumn get createdAt => integer().named('created_at')();
   BoolColumn get archived => boolean().withDefault(const Constant(false))();
+
+  /// One-line summary shown under the name. Added in schema 2.
+  TextColumn get description => text().nullable()();
 }
 
 /// Named line of versions within one recipe.

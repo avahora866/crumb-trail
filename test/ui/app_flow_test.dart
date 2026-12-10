@@ -49,8 +49,9 @@ Future<void> _shot(WidgetTester tester, String name) async {
   await tester.runAsync(() async {
     final image = await captureImage(tester.element(find.byKey(_shotKey)));
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    await File(p.join(dir, '$name.png'))
-        .writeAsBytes(bytes!.buffer.asUint8List());
+    await File(
+      p.join(dir, '$name.png'),
+    ).writeAsBytes(bytes!.buffer.asUint8List());
   });
 }
 
@@ -88,8 +89,9 @@ void main() {
     late int brownie, biscoff;
     await tester.runAsync(() async {
       // Mark the backup as recent so the reminder card stays out of the way.
-      await SettingsStore(docs!)
-          .save(AppSettings(lastExportAt: DateTime.now()));
+      await SettingsStore(
+        docs!,
+      ).save(AppSettings(lastExportAt: DateTime.now()));
       final dao = db.recipeDao;
       final butter = await dao.getOrCreateIngredient('Butter');
       final sugar = await dao.getOrCreateIngredient('Caster sugar');

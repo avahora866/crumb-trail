@@ -104,6 +104,7 @@ class Resolver {
               depth: depth,
               fixed: line.amount != null ? true : existing.fixed,
               lastOp: Op.replace,
+              replacedIds: [...existing.replacedIds, existing.ingredientId],
             );
             // Keep the line where the parent had it, rather than moving it to
             // the end of the list.

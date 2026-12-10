@@ -238,8 +238,9 @@ class BakeSnapshotScreen extends ConsumerWidget {
             const Divider(height: 32),
             Text(
               'Frozen snapshot: exactly what was made, whatever changed since.',
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(fontStyle: FontStyle.italic),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic),
             ),
             const SizedBox(height: 12),
             ResolvedRecipeView(resolved: b.snapshot, showWarnings: false),

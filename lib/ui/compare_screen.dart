@@ -108,15 +108,23 @@ class DiffView extends ConsumerWidget {
             color: _bg(theme, s.kind),
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
             child: switch (s.kind) {
-              ChangeKind.unchanged => Text(s.after!.text),
-              ChangeKind.added => Text('+ ${s.after!.text}  (only in B)'),
-              ChangeKind.removed => Text('− ${s.before!.text}  (only in A)'),
+              ChangeKind.unchanged => Text(
+                renderStep(s.after!.text, after.resolved, units),
+              ),
+              ChangeKind.added => Text(
+                '+ ${renderStep(s.after!.text, after.resolved, units)}  (only in B)',
+              ),
+              ChangeKind.removed => Text(
+                '− ${renderStep(s.before!.text, before.resolved, units)}  (only in A)',
+              ),
               ChangeKind.changed => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('A: ${s.before!.text}'),
                   Text(
-                    'B: ${s.after!.text}',
+                    'A: ${renderStep(s.before!.text, before.resolved, units)}',
+                  ),
+                  Text(
+                    'B: ${renderStep(s.after!.text, after.resolved, units)}',
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ],

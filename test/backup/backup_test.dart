@@ -68,10 +68,9 @@ void main() {
     final recipes = await restored.recipeDao.allRecipes();
     expect(recipes.single.name, 'Brownie');
     expect(
-      (await restored.bakeDao.bakesForRecipe(recipes.single.id))
-          .single
-          .row
-          .rating,
+      (await restored.bakeDao.bakesForRecipe(
+        recipes.single.id,
+      )).single.row.rating,
       9,
     );
     await restored.close();

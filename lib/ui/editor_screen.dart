@@ -3,17 +3,15 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/database.dart';
+import '../domain/import_builder.dart';
 import '../domain/models.dart';
 import '../domain/resolver.dart';
+import '../domain/step_text.dart';
 import '../domain/version_diff.dart';
 import '../state/providers.dart';
 import '../state/settings.dart';
 import 'format.dart';
 import 'widgets.dart';
-
-var _keyCounter = 0;
-String newStepKey() =>
-    's${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}${(_keyCounter++).toRadixString(36)}';
 
 /// What the editor starts from.
 class _EditorSource {
@@ -53,6 +51,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   var _saving = false;
 
   AppDatabase get _db => ref.read(databaseProvider);
+  UnitSystem get _units =>
+      ref.read(settingsProvider).value?.unitSystem ?? UnitSystem.metric;
 
   @override
   void initState() {
@@ -237,7 +237,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
             contentPadding: EdgeInsets.zero,
             leading: Text('${i + 1}.', style: theme.textTheme.bodyLarge),
             minLeadingWidth: 24,
-            title: Text(_steps[i].text ?? ''),
+            title: Text(renderStep(_steps[i].text ?? '', _preview, units)),
             trailing: _reorderMenu(
               index: i,
               length: _steps.length,
@@ -342,7 +342,18 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
 
   String _lastSection() => _lines.isEmpty ? 'main' : _lines.last.section;
 
-  Future<String?> _promptStep(String title, String initial) {
+  /// Edits step text. Ingredient links show as `{Name}`; typing `{Name}`
+  /// links an ingredient so the step always shows its current amount.
+  Future<String?> _promptStep(String title, String initial) async {
+    final recipe = _preview;
+    final edited = await _promptStepText(
+      title,
+      StepText.toEditable(initial, recipe),
+    );
+    return edited == null ? null : StepText.fromEditable(edited, recipe);
+  }
+
+  Future<String?> _promptStepText(String title, String initial) {
     final controller = TextEditingController(text: initial);
     return showDialog<String>(
       context: context,
@@ -354,7 +365,11 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
           maxLines: 6,
           minLines: 2,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(border: OutlineInputBorder()),
+          decoration: const InputDecoration(
+            border: OutlineInputBorder(),
+            helperText: 'Write {ingredient} to show its current amount',
+            helperMaxLines: 2,
+          ),
         ),
         actions: [
           TextButton(
@@ -486,7 +501,11 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
             dense: true,
             contentPadding: EdgeInsets.zero,
             title: Text(
-              parent.steps.firstWhere((st) => st.key == o.stepKey).text,
+              renderStep(
+                parent.steps.firstWhere((st) => st.key == o.stepKey).text,
+                parent,
+                units,
+              ),
               style: const TextStyle(decoration: TextDecoration.lineThrough),
             ),
             trailing: TextButton(
@@ -824,7 +843,10 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
         ),
       ),
       minLeadingWidth: 24,
-      title: Text(step.text, style: TextStyle(color: inherited ? grey : null)),
+      title: Text(
+        renderStep(step.text, _preview, _units),
+        style: TextStyle(color: inherited ? grey : null),
+      ),
       trailing: label == null ? null : Badge2(label),
       onTap: () => _stepActions(step, own, parent),
     );
@@ -845,7 +867,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
           children: [
             ListTile(
               title: Text(
-                step.text,
+                renderStep(step.text, _preview, _units),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),

@@ -86,11 +86,15 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
   /// Creates a master with a main branch and v1 holding [lines] and [steps].
   Future<int> createMaster({
     required String name,
+    String? description,
+    String? message,
     List<VersionLine> lines = const [],
     List<VersionStep> steps = const [],
   }) => _createRecipe(
     name: name,
     parentRecipeId: null,
+    description: description,
+    message: message,
     lines: lines,
     steps: steps,
   );
@@ -112,6 +116,8 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
     required int? parentRecipeId,
     required List<VersionLine> lines,
     required List<VersionStep> steps,
+    String? description,
+    String? message,
   }) => transaction(() async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) throw ArgumentError('Recipe name is empty');
@@ -128,6 +134,7 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
       RecipesCompanion.insert(
         name: trimmed,
         parentRecipeId: Value(parentRecipeId),
+        description: Value(_blankToNull(description)),
         createdAt: now,
       ),
     );
@@ -143,7 +150,9 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
       branchId: branchId,
       parentVersionId: null,
       basedOnVersionId: basedOn,
-      message: parentRecipeId == null ? 'Created' : 'Created variation',
+      message:
+          _blankToNull(message) ??
+          (parentRecipeId == null ? 'Created' : 'Created variation'),
       lines: lines,
       steps: steps,
     );
@@ -172,6 +181,14 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
       (update(recipes)..where((r) => r.id.equals(id))).write(
         RecipesCompanion(name: Value(name.trim())),
       );
+
+  Future<void> setDescription(int id, String? description) =>
+      (update(recipes)..where((r) => r.id.equals(id))).write(
+        RecipesCompanion(description: Value(_blankToNull(description))),
+      );
+
+  static String? _blankToNull(String? s) =>
+      s == null || s.trim().isEmpty ? null : s.trim();
 
   Future<void> setArchived(int id, bool archived) =>
       (update(recipes)..where((r) => r.id.equals(id))).write(

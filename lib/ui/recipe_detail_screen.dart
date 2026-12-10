@@ -50,6 +50,16 @@ class _Header extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if ((v.recipe.description ?? '').isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              v.recipe.description!,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
         if (v.recipe.archived)
           const Padding(
             padding: EdgeInsets.only(bottom: 8),
@@ -269,6 +279,29 @@ class _Menu extends ConsumerWidget {
                 () => db.recipeDao.rename(view.recipe.id, name),
               );
             }
+          case 'description':
+            final desc = await promptText(
+              context,
+              title: 'Description',
+              initial: view.recipe.description ?? '',
+              allowEmpty: true,
+            );
+            if (desc != null && context.mounted) {
+              await guarded(
+                context,
+                () => db.recipeDao.setDescription(view.recipe.id, desc),
+              );
+            }
+          case 'paste':
+            context.push(
+              Uri(
+                path: '/import',
+                queryParameters: {
+                  'into': '${view.recipe.id}',
+                  'branch': '${view.branch.id}',
+                },
+              ).toString(),
+            );
           case 'archive':
             await guarded(
               context,
@@ -287,7 +320,8 @@ class _Menu extends ConsumerWidget {
             final ok = await confirm(
               context,
               title: 'Delete ${view.recipe.name}?',
-              body: 'All its versions and branches are deleted. This cannot be undone.',
+              body:
+                  'All its versions and branches are deleted. This cannot be undone.',
               action: 'Delete',
             );
             if (!ok || !context.mounted) return;
@@ -299,7 +333,12 @@ class _Menu extends ConsumerWidget {
         }
       },
       itemBuilder: (c) => [
+        const PopupMenuItem(value: 'paste', child: Text('Paste new version…')),
         const PopupMenuItem(value: 'rename', child: Text('Rename')),
+        const PopupMenuItem(
+          value: 'description',
+          child: Text('Edit description'),
+        ),
         PopupMenuItem(
           value: 'archive',
           child: Text(view.recipe.archived ? 'Unarchive' : 'Archive'),

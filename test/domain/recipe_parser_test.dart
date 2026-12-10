@@ -1,0 +1,87 @@
+import 'dart:io';
+
+import 'package:crumb_trail/domain/recipe_parser.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('reads the Biscoff oats example', () {
+    final p = RecipeParser.parse(
+      File('test/fixtures/biscoff_oats.txt').readAsStringSync(),
+    );
+    expect(p.name, 'Biscoff Cheesecake Overnight Oats (Chia)');
+    expect(p.description, startsWith('Rolled oats with chia'));
+    expect(p.lines, hasLength(12));
+    expect(p.steps, hasLength(8));
+    expect(p.notes, startsWith('The oat base'));
+
+    final cinnamon = p.lines.firstWhere((l) => l.name == 'Cinnamon');
+    expect((cinnamon.amount, cinnamon.unit), (0.5, 'tsp'));
+    final salt = p.lines.firstWhere((l) => l.name == 'Salt');
+    expect((salt.amount, salt.unit), (1.0, 'pinch'));
+    final milk = p.lines.firstWhere((l) => l.name == 'Milk');
+    expect((milk.amount, milk.unit, milk.section), (65.0, 'ml', 'oat base'));
+    expect(
+      p.lines.where((l) => l.section == 'cream layer').map((l) => l.name),
+      ['Greek yoghurt', 'Maple syrup'],
+    );
+    expect(p.steps.map((s) => s.mentionCount), [8, 0, 0, 2, 0, 2, 0, 0]);
+    expect(p.steps[1].parts.join(), contains('⏱ 5m'));
+  });
+
+  test('converts units and keeps unknown words in the name', () {
+    final p = RecipeParser.parse('''
+Test
+
+Ingredients
+- 1.5 kg flour
+- 1/2 l water
+- 2 large eggs
+- 1 1/2 tbsp sugar
+- 2-3 tsp salt
+- 1 cup milk
+
+Steps
+1. Mix.
+''');
+    String show(ParsedLine l) => '${l.amount} ${l.unit} ${l.name}';
+    expect(p.lines.map(show), [
+      '1500.0 g Flour',
+      '500.0 ml Water',
+      '2.0 pcs Large eggs',
+      '1.5 tbsp Sugar',
+      '2.0 tsp Salt',
+      '240.0 ml Milk',
+    ]);
+    expect(p.warnings.any((w) => w.contains('2-3')), isTrue);
+    expect(p.warnings.any((w) => w.contains('cup')), isTrue);
+  });
+
+  test('an ingredient without an amount is flagged', () {
+    final p = RecipeParser.parse('''
+Soup
+
+INGREDIENTS
+• 200 g carrots
+• salt to taste
+
+STEPS
+1. Cook the carrots.
+''');
+    expect(p.lines.last.amount, isNull);
+    expect(p.warnings, isNotEmpty);
+  });
+
+  test('text without headers still finds amount lines', () {
+    final p = RecipeParser.parse('''
+Quick dough
+500 g flour
+300 ml water
+1. Mix 500 g flour with 300 ml water.
+2. Knead.
+''');
+    expect(p.name, 'Quick dough');
+    expect(p.lines.map((l) => l.name), ['Flour', 'Water']);
+    expect(p.steps, hasLength(2));
+    expect(p.steps.first.mentionCount, 2);
+  });
+}
