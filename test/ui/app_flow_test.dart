@@ -86,6 +86,12 @@ void main() {
       () => Directory.systemTemp.createTemp('crumb_ui'),
     );
     final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(
+      () => tester.runAsync(() async {
+        await db.close();
+        await docs!.delete(recursive: true);
+      }),
+    );
     late int brownie, biscoff;
     await tester.runAsync(() async {
       // Mark the backup as recent so the reminder card stays out of the way.
@@ -298,10 +304,5 @@ void main() {
     await settle();
     expect(find.text('★ 7/10'), findsOneWidget);
     await _shot(tester, '8-compare');
-
-    await tester.runAsync(() async {
-      await db.close();
-      await docs.delete(recursive: true);
-    });
   });
 }

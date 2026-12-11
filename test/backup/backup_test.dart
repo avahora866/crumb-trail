@@ -145,4 +145,48 @@ void main() {
     expect(folders, hasLength(1));
     expect(folders.single.listSync(), hasLength(1)); // one zip
   });
+
+  Future<List<int>> validZip(List<(String, List<int>)> extra) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    await db.recipeDao.createMaster(name: 'Brownie');
+    final out = await Directory(p.join(tmp.path, 'out')).create();
+    final zip = await BackupService.export(db: db, docsDir: tmp, outDir: out);
+    await db.close();
+    final a = ZipDecoder().decodeBytes(await zip.readAsBytes());
+    for (final (name, bytes) in extra) {
+      a.addFile(ArchiveFile(name, bytes.length, bytes));
+    }
+    return ZipEncoder().encode(a);
+  }
+
+  test('photo entries cannot write outside the unpack folder', () async {
+    final work = await Directory(p.join(tmp.path, 'work')).create();
+    final zip = await validZip([
+      ('photos/../../escaped.txt', [1]),
+      ('photos/ok.jpg', [2]),
+      ('elsewhere.txt', [3]),
+    ]);
+    final dir = await BackupService.unpack(Uint8List.fromList(zip), work);
+    expect(File(p.join(dir.path, 'photos', 'ok.jpg')).existsSync(), isTrue);
+    expect(File(p.join(tmp.path, 'escaped.txt')).existsSync(), isFalse);
+    expect(File(p.join(work.path, 'escaped.txt')).existsSync(), isFalse);
+    expect(File(p.join(dir.path, 'elsewhere.txt')).existsSync(), isFalse);
+  });
+
+  test('a zip from another app is rejected', () async {
+    final a = Archive();
+    final m = utf8.encode(jsonEncode({'app': 'other', 'schemaVersion': 1}));
+    a.addFile(ArchiveFile('manifest.json', m.length, m));
+    a.addFile(ArchiveFile('crumb_trail.sqlite', 1, [0]));
+    await expectLater(
+      BackupService.unpack(Uint8List.fromList(ZipEncoder().encode(a)), tmp),
+      throwsA(
+        isA<BackupException>().having(
+          (e) => e.message,
+          'message',
+          contains('Not a Crumb Trail backup'),
+        ),
+      ),
+    );
+  });
 }

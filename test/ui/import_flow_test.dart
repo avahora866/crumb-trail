@@ -54,6 +54,7 @@ void main() {
     );
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
+    addTearDown(() => tester.runAsync(() => docs!.delete(recursive: true)));
     await tester.runAsync(
       () =>
           SettingsStore(docs!).save(AppSettings(lastExportAt: DateTime.now())),
