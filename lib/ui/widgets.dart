@@ -523,13 +523,15 @@ class WarningsCard extends StatelessWidget {
               children: [
                 Icon(Icons.warning_amber, color: scheme.onErrorContainer),
                 const SizedBox(width: 8),
-                Text(
-                  warnings.length == 1
-                      ? '1 override needs review'
-                      : '${warnings.length} overrides need review',
-                  style: TextStyle(
-                    color: scheme.onErrorContainer,
-                    fontWeight: FontWeight.w600,
+                Expanded(
+                  child: Text(
+                    warnings.length == 1
+                        ? '1 override needs review'
+                        : '${warnings.length} overrides need review',
+                    style: TextStyle(
+                      color: scheme.onErrorContainer,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
