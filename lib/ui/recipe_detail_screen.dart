@@ -171,6 +171,13 @@ class _Actions extends ConsumerWidget {
       runSpacing: 8,
       children: [
         FilledButton.icon(
+          onPressed: v.resolved.steps.isEmpty && v.resolved.lines.isEmpty
+              ? null
+              : () => context.push('/recipe/${v.recipe.id}/cook'),
+          icon: const Icon(Icons.soup_kitchen_outlined),
+          label: const Text('Start cooking'),
+        ),
+        FilledButton.tonalIcon(
           onPressed: v.canEdit
               ? () => context.push('/recipe/${v.recipe.id}/edit')
               : null,
