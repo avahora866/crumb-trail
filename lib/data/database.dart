@@ -28,7 +28,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Bumped with every migration; also written to SQLite's user_version, which
   /// backup import checks before replacing the database.
-  static const currentSchemaVersion = 2;
+  static const currentSchemaVersion = 3;
 
   final int Function() _clock;
 
@@ -44,6 +44,10 @@ class AppDatabase extends _$AppDatabase {
     onUpgrade: (m, from, to) async {
       if (from < 2) {
         await m.addColumn(recipes, recipes.description);
+      }
+      if (from < 3) {
+        await m.addColumn(recipes, recipes.calories);
+        await m.addColumn(recipes, recipes.protein);
       }
     },
     beforeOpen: (details) async {

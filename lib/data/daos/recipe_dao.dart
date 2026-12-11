@@ -87,6 +87,8 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
   Future<int> createMaster({
     required String name,
     String? description,
+    int? calories,
+    double? protein,
     String? message,
     List<VersionLine> lines = const [],
     List<VersionStep> steps = const [],
@@ -94,6 +96,8 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
     name: name,
     parentRecipeId: null,
     description: description,
+    calories: calories,
+    protein: protein,
     message: message,
     lines: lines,
     steps: steps,
@@ -117,6 +121,8 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
     required List<VersionLine> lines,
     required List<VersionStep> steps,
     String? description,
+    int? calories,
+    double? protein,
     String? message,
   }) => transaction(() async {
     final trimmed = name.trim();
@@ -135,6 +141,8 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
         name: trimmed,
         parentRecipeId: Value(parentRecipeId),
         description: Value(_blankToNull(description)),
+        calories: Value(calories),
+        protein: Value(protein),
         createdAt: now,
       ),
     );
@@ -186,6 +194,16 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
       (update(recipes)..where((r) => r.id.equals(id))).write(
         RecipesCompanion(description: Value(_blankToNull(description))),
       );
+
+  /// Sets the calories (kcal) and protein (g) of one serving; null clears.
+  Future<void> setNutrition(int id, {int? calories, double? protein}) {
+    if ((calories ?? 0) < 0 || (protein ?? 0) < 0) {
+      throw ArgumentError('Calories and protein cannot be negative');
+    }
+    return (update(recipes)..where((r) => r.id.equals(id))).write(
+      RecipesCompanion(calories: Value(calories), protein: Value(protein)),
+    );
+  }
 
   static String? _blankToNull(String? s) =>
       s == null || s.trim().isEmpty ? null : s.trim();

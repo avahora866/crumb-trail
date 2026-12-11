@@ -184,7 +184,13 @@ class _CookScreenState extends ConsumerState<CookScreen> {
               controller: _pages,
               onPageChanged: (p) => setState(() => _page = p),
               children: [
-                _ingredientsPage(context, recipe, units),
+                _ingredientsPage(
+                  context,
+                  recipe,
+                  units,
+                  calories: v.recipe.calories,
+                  protein: v.recipe.protein,
+                ),
                 for (var i = 0; i < steps.length; i++)
                   _stepPage(context, recipe, i, units),
                 _donePage(context, v),
@@ -264,8 +270,10 @@ class _CookScreenState extends ConsumerState<CookScreen> {
   Widget _ingredientsPage(
     BuildContext context,
     ResolvedRecipe recipe,
-    UnitSystem units,
-  ) {
+    UnitSystem units, {
+    int? calories,
+    double? protein,
+  }) {
     final theme = Theme.of(context);
     final multiSection =
         recipe.sections.length > 1 ||
@@ -281,6 +289,11 @@ class _CookScreenState extends ConsumerState<CookScreen> {
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
+        if (calories != null || protein != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: NutritionLine(calories: calories, protein: protein),
+          ),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,

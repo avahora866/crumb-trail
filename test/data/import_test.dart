@@ -248,6 +248,8 @@ void main() {
     await fresh.close();
     final raw = sqlite.sqlite3.open(path);
     raw.execute('ALTER TABLE recipe DROP COLUMN description');
+    raw.execute('ALTER TABLE recipe DROP COLUMN calories');
+    raw.execute('ALTER TABLE recipe DROP COLUMN protein');
     raw.execute('PRAGMA user_version = 1');
     raw.close();
 
@@ -262,4 +264,68 @@ void main() {
     );
     await upgraded.close();
   });
+
+  test('a schema 2 database is upgraded with calories and protein', () async {
+    final dir = await Directory.systemTemp.createTemp('crumb_mig');
+    addTearDown(() => dir.delete(recursive: true));
+    final path = '${dir.path}/old.sqlite';
+    final fresh = AppDatabase(NativeDatabase(File(path)));
+    await fresh.recipeDao.createMaster(name: 'Old', description: 'Kept');
+    await fresh.close();
+    final raw = sqlite.sqlite3.open(path);
+    raw.execute('ALTER TABLE recipe DROP COLUMN calories');
+    raw.execute('ALTER TABLE recipe DROP COLUMN protein');
+    raw.execute('PRAGMA user_version = 2');
+    raw.close();
+
+    final upgraded = AppDatabase(NativeDatabase(File(path)));
+    final r = (await upgraded.recipeDao.allRecipes()).single;
+    expect((r.description, r.calories, r.protein), ('Kept', null, null));
+    await upgraded.recipeDao.setNutrition(r.id, calories: 420, protein: 32.5);
+    final after = await upgraded.recipeDao.recipe(r.id);
+    expect((after.calories, after.protein), (420, 32.5));
+    await upgraded.close();
+  });
+
+  test(
+    'pasted nutrition is saved on a new recipe and merged on update',
+    () async {
+      final id = await importer.save(
+        await importer.context(),
+        RecipeParser.parse('''
+Porridge
+Per serving: 350 kcal, 12 g protein
+
+Ingredients
+- 50 g oats
+- 200 ml milk
+
+Method
+1. Cook the oats in the milk.
+'''),
+        relative: false,
+      );
+      var r = await db.recipeDao.recipe(id);
+      expect((r.description, r.calories, r.protein), (null, 350, 12.0));
+
+      // A new version that states only protein keeps the calories.
+      await importer.save(
+        await importer.context(recipeId: id),
+        RecipeParser.parse('''
+Porridge
+Protein: 15g
+
+Ingredients
+- 60 g oats
+- 200 ml milk
+
+Method
+1. Cook the oats in the milk.
+'''),
+        relative: false,
+      );
+      r = await db.recipeDao.recipe(id);
+      expect((r.calories, r.protein), (350, 15.0));
+    },
+  );
 }

@@ -250,10 +250,23 @@ void main() {
     expect(find.text('Swirl warm Biscoff on top.'), findsOneWidget);
     await _shot(tester, '2-detail');
 
+    // Calories and protein per serving.
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await settle();
+    await tester.tap(find.text('Edit calories & protein'));
+    await settle();
+    await tester.enterText(find.byKey(const Key('caloriesField')), '430');
+    await tester.enterText(find.byKey(const Key('proteinField')), '6.5');
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await settle();
+    expect(find.text('430 kcal · 6.5 g protein per serving'), findsOneWidget);
+    await _shot(tester, '2-detail-nutrition');
+
     // Cooking mode: ingredients, scaling, steps and a timer.
     await tester.tap(find.text('Start cooking'));
     await settle();
     expect(find.text('Gather your ingredients'), findsOneWidget);
+    expect(find.text('430 kcal · 6.5 g protein per serving'), findsOneWidget);
     await tester.tap(find.text('2×'));
     await settle();
     expect(find.textContaining('400 g'), findsOneWidget); // 200 g sugar × 2

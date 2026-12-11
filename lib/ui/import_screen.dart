@@ -34,6 +34,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   final _paste = TextEditingController();
   final _name = TextEditingController();
   final _description = TextEditingController();
+  final _calories = TextEditingController();
+  final _protein = TextEditingController();
   final _notes = TextEditingController();
 
   ImportContext? _ctx;
@@ -70,6 +72,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     _paste.dispose();
     _name.dispose();
     _description.dispose();
+    _calories.dispose();
+    _protein.dispose();
     _notes.dispose();
     super.dispose();
   }
@@ -97,6 +101,10 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         _parsed = parsed;
         _name.text = parsed.name;
         _description.text = parsed.description;
+        final kcal = parsed.calories ?? ctx.recipe?.calories;
+        final protein = parsed.protein ?? ctx.recipe?.protein;
+        _calories.text = kcal?.toString() ?? '';
+        _protein.text = protein == null ? '' : formatNumber(protein);
         _notes.text = parsed.notes;
         _updateDescription =
             !ctx.isNew &&
@@ -110,10 +118,18 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
 
   Future<void> _save() async {
     final ctx = _ctx!;
+    final (calOk, kcal) = parseCalories(_calories.text);
+    final (proOk, protein) = parseProtein(_protein.text);
+    if (!calOk || !proOk) {
+      showMessage(context, 'Calories and protein must be numbers');
+      return;
+    }
     final p = _parsed!
       ..name = _name.text.trim().isEmpty ? 'Pasted recipe' : _name.text.trim()
       ..description = _description.text.trim()
-      ..notes = _notes.text.trim();
+      ..notes = _notes.text.trim()
+      ..calories = kcal
+      ..protein = protein;
     setState(() => _busy = true);
     final id = await guarded(
       context,
@@ -256,6 +272,35 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                   onChanged: (v) => setState(() => _updateDescription = v!),
                   title: const Text("Replace the recipe's description"),
                 ),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const Key('importCalories'),
+                      controller: _calories,
+                      keyboardType: const TextInputType.numberWithOptions(),
+                      decoration: const InputDecoration(
+                        labelText: 'Calories per serving',
+                        suffixText: 'kcal',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      key: const Key('importProtein'),
+                      controller: _protein,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Protein per serving',
+                        suffixText: 'g',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
               if (p.warnings.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 _ParseWarnings(warnings: p.warnings),

@@ -138,4 +138,72 @@ STEPS
 ''');
     expect(p.lines.map((l) => l.amount), [1000, 1250.5, 1500, 2000]);
   });
+
+  group('nutrition', () {
+    test('a nutrition-only line is read and dropped from the description', () {
+      final p = RecipeParser.parse('''
+Chicken bowl
+Quick and filling.
+Per serving: 520 kcal · 41 g protein
+
+Ingredients
+- 200 g chicken
+
+Method
+1. Cook it.
+''');
+      expect((p.calories, p.protein), (520, 41.0));
+      expect(p.description, 'Quick and filling.');
+    });
+
+    test('nutrition inside prose is read and the prose kept', () {
+      final p = RecipeParser.parse('''
+Oats
+Creamy oats, about 410 calories and 22g of protein per serving.
+
+Ingredients
+- 50 g oats
+
+Method
+1. Soak.
+''');
+      expect((p.calories, p.protein), (410, 22.0));
+      expect(p.description, startsWith('Creamy oats'));
+    });
+
+    test('labelled values in notes, thousands and decimals', () {
+      final p = RecipeParser.parse('''
+Big lasagne
+
+Ingredients
+- 500 g pasta
+
+Method
+1. Bake.
+
+Notes
+Calories: 1,200
+Protein: 55.5 g
+Freezes well.
+''');
+      expect((p.calories, p.protein), (1200, 55.5));
+      expect(p.notes, 'Freezes well.');
+    });
+
+    test('without headers a nutrition line is not an ingredient', () {
+      final p = RecipeParser.parse('''
+Toast
+300 kcal, 10 g protein
+2 slices bread
+1. Toast the bread.
+''');
+      expect((p.calories, p.protein), (300, 10.0));
+      expect(p.lines.map((l) => l.name), ['Slices bread']);
+    });
+
+    test('no nutrition leaves both null', () {
+      final p = RecipeParser.parse('Plain\n\nIngredients\n- 1 egg\n');
+      expect((p.calories, p.protein), (null, null));
+    });
+  });
 }

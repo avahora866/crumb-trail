@@ -186,6 +186,149 @@ Future<String?> promptTextNumber(
   );
 }
 
+/// Calories and protein of one serving; either may be null (not set).
+typedef Nutrition = ({int? calories, double? protein});
+
+/// Reads a calories field: blank is null, otherwise a whole number >= 0.
+/// Returns false when the text is not valid.
+(bool, int?) parseCalories(String text) {
+  final t = text.trim().replaceAll(',', '.');
+  if (t.isEmpty) return (true, null);
+  final v = double.tryParse(t);
+  if (v == null || v < 0) return (false, null);
+  return (true, v.round());
+}
+
+/// Reads a protein field (grams): blank is null, otherwise a number >= 0.
+(bool, double?) parseProtein(String text) {
+  final t = text.trim().replaceAll(',', '.');
+  if (t.isEmpty) return (true, null);
+  final v = double.tryParse(t);
+  if (v == null || v < 0) return (false, null);
+  return (true, v);
+}
+
+/// Asks for calories and protein per serving. Blank fields clear a value.
+/// Returns null when cancelled.
+Future<Nutrition?> promptNutrition(
+  BuildContext context, {
+  int? calories,
+  double? protein,
+}) {
+  final calCtrl = TextEditingController(text: calories?.toString() ?? '');
+  final proCtrl = TextEditingController(
+    text: protein == null ? '' : formatNumber(protein),
+  );
+  String? calError;
+  String? proError;
+  return showDialog<Nutrition>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, setState) {
+        void submit() {
+          final (calOk, cal) = parseCalories(calCtrl.text);
+          final (proOk, pro) = parseProtein(proCtrl.text);
+          setState(() {
+            calError = calOk ? null : 'Enter a number';
+            proError = proOk ? null : 'Enter a number';
+          });
+          if (calOk && proOk) {
+            Navigator.pop(c, (calories: cal, protein: pro));
+          }
+        }
+
+        return AlertDialog(
+          title: const Text('Nutrition per serving'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                key: const Key('caloriesField'),
+                controller: calCtrl,
+                autofocus: true,
+                keyboardType: const TextInputType.numberWithOptions(),
+                decoration: InputDecoration(
+                  labelText: 'Calories',
+                  suffixText: 'kcal',
+                  errorText: calError,
+                ),
+                onSubmitted: (_) => submit(),
+              ),
+              TextField(
+                key: const Key('proteinField'),
+                controller: proCtrl,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: 'Protein',
+                  suffixText: 'g',
+                  errorText: proError,
+                ),
+                onSubmitted: (_) => submit(),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Leave a field empty to clear it.',
+                style: Theme.of(c).textTheme.bodySmall,
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(onPressed: submit, child: const Text('Save')),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+/// "🔥 420 kcal · 32 g protein per serving", or nothing when neither is set.
+class NutritionLine extends StatelessWidget {
+  const NutritionLine({
+    super.key,
+    required this.calories,
+    required this.protein,
+    this.perServing = true,
+    this.style,
+  });
+
+  final int? calories;
+  final double? protein;
+  final bool perServing;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = formatNutrition(calories, protein);
+    if (text == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final s =
+        style ??
+        theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          Icons.local_fire_department_outlined,
+          size: (s?.fontSize ?? 14) + 2,
+          color: s?.color,
+        ),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(perServing ? '$text per serving' : text, style: s),
+        ),
+      ],
+    );
+  }
+}
+
 /// Result of [pickIngredient].
 class IngredientChoice {
   final String name;

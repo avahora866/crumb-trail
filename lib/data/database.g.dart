@@ -1303,6 +1303,28 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, RecipeRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _caloriesMeta = const VerificationMeta(
+    'calories',
+  );
+  @override
+  late final GeneratedColumn<int> calories = GeneratedColumn<int>(
+    'calories',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _proteinMeta = const VerificationMeta(
+    'protein',
+  );
+  @override
+  late final GeneratedColumn<double> protein = GeneratedColumn<double>(
+    'protein',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1312,6 +1334,8 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, RecipeRow> {
     createdAt,
     archived,
     description,
+    calories,
+    protein,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1377,6 +1401,18 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, RecipeRow> {
         ),
       );
     }
+    if (data.containsKey('calories')) {
+      context.handle(
+        _caloriesMeta,
+        calories.isAcceptableOrUnknown(data['calories']!, _caloriesMeta),
+      );
+    }
+    if (data.containsKey('protein')) {
+      context.handle(
+        _proteinMeta,
+        protein.isAcceptableOrUnknown(data['protein']!, _proteinMeta),
+      );
+    }
     return context;
   }
 
@@ -1414,6 +1450,14 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, RecipeRow> {
         DriftSqlType.string,
         data['${effectivePrefix}description'],
       ),
+      calories: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}calories'],
+      ),
+      protein: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}protein'],
+      ),
     );
   }
 
@@ -1435,6 +1479,12 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
 
   /// One-line summary shown under the name. Added in schema 2.
   final String? description;
+
+  /// Calories (kcal) in one serving. Added in schema 3.
+  final int? calories;
+
+  /// Protein in grams in one serving. Added in schema 3.
+  final double? protein;
   const RecipeRow({
     required this.id,
     required this.name,
@@ -1443,6 +1493,8 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     required this.createdAt,
     required this.archived,
     this.description,
+    this.calories,
+    this.protein,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1459,6 +1511,12 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     map['archived'] = Variable<bool>(archived);
     if (!nullToAbsent || description != null) {
       map['description'] = Variable<String>(description);
+    }
+    if (!nullToAbsent || calories != null) {
+      map['calories'] = Variable<int>(calories);
+    }
+    if (!nullToAbsent || protein != null) {
+      map['protein'] = Variable<double>(protein);
     }
     return map;
   }
@@ -1478,6 +1536,12 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
       description: description == null && nullToAbsent
           ? const Value.absent()
           : Value(description),
+      calories: calories == null && nullToAbsent
+          ? const Value.absent()
+          : Value(calories),
+      protein: protein == null && nullToAbsent
+          ? const Value.absent()
+          : Value(protein),
     );
   }
 
@@ -1494,6 +1558,8 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
       createdAt: serializer.fromJson<int>(json['createdAt']),
       archived: serializer.fromJson<bool>(json['archived']),
       description: serializer.fromJson<String?>(json['description']),
+      calories: serializer.fromJson<int?>(json['calories']),
+      protein: serializer.fromJson<double?>(json['protein']),
     );
   }
   @override
@@ -1507,6 +1573,8 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
       'createdAt': serializer.toJson<int>(createdAt),
       'archived': serializer.toJson<bool>(archived),
       'description': serializer.toJson<String?>(description),
+      'calories': serializer.toJson<int?>(calories),
+      'protein': serializer.toJson<double?>(protein),
     };
   }
 
@@ -1518,6 +1586,8 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     int? createdAt,
     bool? archived,
     Value<String?> description = const Value.absent(),
+    Value<int?> calories = const Value.absent(),
+    Value<double?> protein = const Value.absent(),
   }) => RecipeRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -1528,6 +1598,8 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     createdAt: createdAt ?? this.createdAt,
     archived: archived ?? this.archived,
     description: description.present ? description.value : this.description,
+    calories: calories.present ? calories.value : this.calories,
+    protein: protein.present ? protein.value : this.protein,
   );
   RecipeRow copyWithCompanion(RecipesCompanion data) {
     return RecipeRow(
@@ -1544,6 +1616,8 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
       description: data.description.present
           ? data.description.value
           : this.description,
+      calories: data.calories.present ? data.calories.value : this.calories,
+      protein: data.protein.present ? data.protein.value : this.protein,
     );
   }
 
@@ -1556,7 +1630,9 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
           ..write('mainBranchId: $mainBranchId, ')
           ..write('createdAt: $createdAt, ')
           ..write('archived: $archived, ')
-          ..write('description: $description')
+          ..write('description: $description, ')
+          ..write('calories: $calories, ')
+          ..write('protein: $protein')
           ..write(')'))
         .toString();
   }
@@ -1570,6 +1646,8 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     createdAt,
     archived,
     description,
+    calories,
+    protein,
   );
   @override
   bool operator ==(Object other) =>
@@ -1581,7 +1659,9 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
           other.mainBranchId == this.mainBranchId &&
           other.createdAt == this.createdAt &&
           other.archived == this.archived &&
-          other.description == this.description);
+          other.description == this.description &&
+          other.calories == this.calories &&
+          other.protein == this.protein);
 }
 
 class RecipesCompanion extends UpdateCompanion<RecipeRow> {
@@ -1592,6 +1672,8 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
   final Value<int> createdAt;
   final Value<bool> archived;
   final Value<String?> description;
+  final Value<int?> calories;
+  final Value<double?> protein;
   const RecipesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -1600,6 +1682,8 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     this.createdAt = const Value.absent(),
     this.archived = const Value.absent(),
     this.description = const Value.absent(),
+    this.calories = const Value.absent(),
+    this.protein = const Value.absent(),
   });
   RecipesCompanion.insert({
     this.id = const Value.absent(),
@@ -1609,6 +1693,8 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     required int createdAt,
     this.archived = const Value.absent(),
     this.description = const Value.absent(),
+    this.calories = const Value.absent(),
+    this.protein = const Value.absent(),
   }) : name = Value(name),
        createdAt = Value(createdAt);
   static Insertable<RecipeRow> custom({
@@ -1619,6 +1705,8 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     Expression<int>? createdAt,
     Expression<bool>? archived,
     Expression<String>? description,
+    Expression<int>? calories,
+    Expression<double>? protein,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1628,6 +1716,8 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
       if (createdAt != null) 'created_at': createdAt,
       if (archived != null) 'archived': archived,
       if (description != null) 'description': description,
+      if (calories != null) 'calories': calories,
+      if (protein != null) 'protein': protein,
     });
   }
 
@@ -1639,6 +1729,8 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     Value<int>? createdAt,
     Value<bool>? archived,
     Value<String?>? description,
+    Value<int?>? calories,
+    Value<double?>? protein,
   }) {
     return RecipesCompanion(
       id: id ?? this.id,
@@ -1648,6 +1740,8 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
       createdAt: createdAt ?? this.createdAt,
       archived: archived ?? this.archived,
       description: description ?? this.description,
+      calories: calories ?? this.calories,
+      protein: protein ?? this.protein,
     );
   }
 
@@ -1675,6 +1769,12 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     if (description.present) {
       map['description'] = Variable<String>(description.value);
     }
+    if (calories.present) {
+      map['calories'] = Variable<int>(calories.value);
+    }
+    if (protein.present) {
+      map['protein'] = Variable<double>(protein.value);
+    }
     return map;
   }
 
@@ -1687,7 +1787,9 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
           ..write('mainBranchId: $mainBranchId, ')
           ..write('createdAt: $createdAt, ')
           ..write('archived: $archived, ')
-          ..write('description: $description')
+          ..write('description: $description, ')
+          ..write('calories: $calories, ')
+          ..write('protein: $protein')
           ..write(')'))
         .toString();
   }

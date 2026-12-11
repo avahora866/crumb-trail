@@ -53,10 +53,16 @@ class ParsedRecipe {
     required this.steps,
     required this.notes,
     required this.warnings,
+    this.calories,
+    this.protein,
   });
 
   String name;
   String description;
+
+  /// Per serving, when the text states them ("420 kcal, 32 g protein").
+  int? calories;
+  double? protein;
   final List<ParsedLine> lines;
   final List<ParsedStep> steps;
   String notes;
@@ -91,6 +97,87 @@ class RecipeParser {
     r'^\s*(?:step\s*)?(\d+)\s*[.):]\s*',
     caseSensitive: false,
   );
+
+  static const _num = r'(\d+(?:[.,]\d+)?)';
+  static final _caloriesAfter = RegExp(
+    '$_num\\s*(?:kcal|cals?|calories|kilocalories)\\b',
+    caseSensitive: false,
+  );
+  static final _caloriesBefore = RegExp(
+    r'\b(?:calories|kcal|energy)\s*[:=\-–]?\s*~?\s*'
+    '$_num',
+    caseSensitive: false,
+  );
+  static final _proteinAfter = RegExp(
+    '$_num\\s*(?:g|grams?)\\s*(?:of\\s+)?protein\\b',
+    caseSensitive: false,
+  );
+  static final _proteinBefore = RegExp(
+    r'\bprotein\s*[:=\-–]?\s*~?\s*'
+    '$_num'
+    r'\s*(?:g|grams?)?\b',
+    caseSensitive: false,
+  );
+
+  /// Calories and protein mentioned in [row], if any.
+  static ({int? calories, double? protein, String rest}) nutritionIn(
+    String row,
+  ) {
+    double? read(RegExp re, void Function(Match) strip) {
+      final m = re.firstMatch(row);
+      if (m == null) return null;
+      strip(m);
+      final n = m[1]!;
+      // "1,200 kcal" is twelve hundred; "1,5" is one and a half.
+      return double.tryParse(
+        RegExp(r'^\d{1,3},\d{3}$').hasMatch(n)
+            ? n.replaceAll(',', '')
+            : n.replaceAll(',', '.'),
+      );
+    }
+
+    var rest = row;
+    void cut(Match m) => rest = rest.replaceFirst(m[0]!, ' ');
+    final kcal = read(_caloriesAfter, cut) ?? read(_caloriesBefore, cut);
+    final protein = read(_proteinAfter, cut) ?? read(_proteinBefore, cut);
+    return (calories: kcal?.round(), protein: protein, rest: rest);
+  }
+
+  /// True when nothing but nutrition filler is left, e.g. of
+  /// "Per serving: 420 kcal, 32 g protein".
+  static bool _onlyFiller(String rest) {
+    final words = rest
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z]+'), ' ')
+        .split(' ')
+        .where((w) => w.isNotEmpty)
+        .toSet()
+        .difference(const {
+          'per',
+          'serving',
+          'servings',
+          'portion',
+          'each',
+          'nutrition',
+          'approx',
+          'approximately',
+          'about',
+          'around',
+          'roughly',
+          'and',
+          'calories',
+          'protein',
+          'kcal',
+          'g',
+          'macros',
+          'info',
+          'estimated',
+          'one',
+          'a',
+          'of',
+        });
+    return words.isEmpty;
+  }
 
   static ParsedRecipe parse(String input) {
     final rows = input
@@ -142,7 +229,11 @@ class RecipeParser {
       descriptionRows = [];
       for (final row in headLines.skip(1)) {
         final clean = row.replaceFirst(_bullet, '');
-        if (_numbered.hasMatch(row)) {
+        if (!_takeNutrition(row, (_, _) {})) {
+          // "420 kcal, 32 g protein" starts with a number but is no
+          // ingredient; it is read (and dropped) with the description.
+          descriptionRows.add(row);
+        } else if (_numbered.hasMatch(row)) {
           stepRows.add(row);
         } else if (_quantity(clean) != null) {
           ingredientRows.add(row);
@@ -222,6 +313,21 @@ class RecipeParser {
         warnings.add('No amount for "${l.name}": tap it to add one.');
       }
     }
+    // Nutrition can be anywhere in the description or notes. Rows that say
+    // nothing else are dropped from the text.
+    int? calories;
+    double? protein;
+    List<String> withoutNutrition(List<String> rows) => [
+      for (final row in rows)
+        if (_takeNutrition(row, (c, p) {
+          calories ??= c;
+          protein ??= p;
+        }))
+          row,
+    ];
+    descriptionRows = withoutNutrition(descriptionRows);
+    final notes = withoutNutrition(noteRows);
+
     if (name.isEmpty) name = 'Pasted recipe';
     if (lines.isEmpty) warnings.add('No ingredients found.');
     if (steps.isEmpty) warnings.add('No steps found.');
@@ -231,9 +337,23 @@ class RecipeParser {
       description: descriptionRows.join(' ').trim(),
       lines: lines,
       steps: steps,
-      notes: noteRows.where((r) => r.isNotEmpty).join('\n').trim(),
+      notes: notes.where((r) => r.isNotEmpty).join('\n').trim(),
       warnings: warnings,
+      calories: calories,
+      protein: protein,
     );
+  }
+
+  /// Reports the nutrition in [row] to [found]; returns false when the row
+  /// is only nutrition and should be dropped.
+  static bool _takeNutrition(
+    String row,
+    void Function(int? calories, double? protein) found,
+  ) {
+    final n = nutritionIn(row);
+    if (n.calories == null && n.protein == null) return true;
+    found(n.calories, n.protein);
+    return !_onlyFiller(n.rest);
   }
 
   // ------------------------------------------------------------ quantities

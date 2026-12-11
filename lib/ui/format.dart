@@ -109,3 +109,12 @@ String opLabel(VersionLine o) {
       return 'adjust ${formatPct(o.relativePct ?? 0)}';
   }
 }
+
+/// "420 kcal · 32 g protein", or null when neither is set.
+String? formatNutrition(int? calories, double? protein) {
+  final parts = [
+    if (calories != null) '$calories kcal',
+    if (protein != null) '${formatNumber(protein)} g protein',
+  ];
+  return parts.isEmpty ? null : parts.join(' · ');
+}
