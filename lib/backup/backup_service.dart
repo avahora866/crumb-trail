@@ -24,6 +24,20 @@ class BackupService {
   static const photosDir = 'photos';
   static const appId = 'crumb_trail';
 
+  static const _shareDirPrefix = 'share';
+
+  /// An empty folder under [docsDir] to export into for sharing. Folders
+  /// left by earlier exports are deleted first: each holds a full copy of
+  /// the database and photos, and nothing else ever removes them.
+  static Future<Directory> freshShareDir(Directory docsDir) async {
+    await for (final e in docsDir.list()) {
+      if (e is Directory && p.basename(e.path).startsWith(_shareDirPrefix)) {
+        await e.delete(recursive: true);
+      }
+    }
+    return docsDir.createTemp(_shareDirPrefix);
+  }
+
   /// Writes a backup zip into [outDir] and returns it. [docsDir] is the app
   /// documents directory, whose `photos/` folder is included if present.
   static Future<File> export({
@@ -113,18 +127,23 @@ class BackupService {
     }
 
     final dir = await workDir.createTemp('import');
-    final dbPath = p.join(dir.path, dbEntry);
-    await File(dbPath).writeAsBytes(dbFile.content, flush: true);
-    _checkDatabase(dbPath, version);
+    try {
+      final dbPath = p.join(dir.path, dbEntry);
+      await File(dbPath).writeAsBytes(dbFile.content, flush: true);
+      _checkDatabase(dbPath, version);
 
-    for (final f in archive.files) {
-      if (!f.isFile || !f.name.startsWith('$photosDir/')) continue;
-      final target = p.normalize(p.join(dir.path, f.name));
-      if (!p.isWithin(dir.path, target)) continue; // no path traversal
-      await File(target).create(recursive: true);
-      await File(target).writeAsBytes(f.content);
+      for (final f in archive.files) {
+        if (!f.isFile || !f.name.startsWith('$photosDir/')) continue;
+        final target = p.normalize(p.join(dir.path, f.name));
+        if (!p.isWithin(dir.path, target)) continue; // no path traversal
+        await File(target).create(recursive: true);
+        await File(target).writeAsBytes(f.content);
+      }
+      return dir;
+    } catch (_) {
+      await dir.delete(recursive: true);
+      rethrow;
     }
-    return dir;
   }
 
   static void _checkDatabase(String path, int expectedVersion) {
@@ -179,11 +198,16 @@ class BackupService {
     required String liveDbPath,
     required Directory docsDir,
   }) async {
+    // Copy next to the live file first, then rename over it: a copy that
+    // fails part-way (e.g. a full disk) leaves the live database untouched.
+    final staged = await File(
+      p.join(unpacked.path, dbEntry),
+    ).copy('$liveDbPath.importing');
     for (final suffix in ['-journal', '-wal', '-shm']) {
       final f = File('$liveDbPath$suffix');
       if (await f.exists()) await f.delete();
     }
-    await File(p.join(unpacked.path, dbEntry)).copy(liveDbPath);
+    await staged.rename(liveDbPath);
 
     final livePhotos = Directory(p.join(docsDir.path, photosDir));
     if (await livePhotos.exists()) await livePhotos.delete(recursive: true);

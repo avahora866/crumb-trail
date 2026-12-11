@@ -92,7 +92,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     try {
       final paths = ref.read(appPathsProvider);
       final db = ref.read(databaseProvider);
-      final cache = await paths.docsDir.createTemp('share');
+      final cache = await BackupService.freshShareDir(paths.docsDir);
       final file = await BackupService.export(
         db: db,
         docsDir: paths.docsDir,

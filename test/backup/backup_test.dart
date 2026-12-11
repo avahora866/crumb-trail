@@ -114,4 +114,35 @@ void main() {
       );
     },
   );
+
+  test('a rejected backup leaves no unpacked copy behind', () async {
+    final a = Archive();
+    final m = utf8.encode(
+      jsonEncode({'app': 'crumb_trail', 'schemaVersion': 1}),
+    );
+    a.addFile(ArchiveFile('manifest.json', m.length, m));
+    final junk = utf8.encode('not sqlite');
+    a.addFile(ArchiveFile('crumb_trail.sqlite', junk.length, junk));
+    final work = await Directory(p.join(tmp.path, 'work')).create();
+
+    await expectLater(
+      BackupService.unpack(Uint8List.fromList(ZipEncoder().encode(a)), work),
+      throwsA(isA<BackupException>()),
+    );
+    expect(work.listSync(), isEmpty);
+  });
+
+  test('each export replaces the previous export folder', () async {
+    final docs = await Directory(p.join(tmp.path, 'docs')).create();
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    for (var i = 0; i < 3; i++) {
+      final out = await BackupService.freshShareDir(docs);
+      await BackupService.export(db: db, docsDir: docs, outDir: out);
+    }
+    final folders = docs.listSync().whereType<Directory>().toList();
+    expect(folders, hasLength(1));
+    expect(folders.single.listSync(), hasLength(1)); // one zip
+  });
 }
