@@ -163,19 +163,20 @@ class RecipeParser {
       final text = row.replaceFirst(_bullet, '').trim();
       final q = _quantity(text);
       if (q == null && text.endsWith(':')) {
-        // "For the topping:" starts a section.
-        headerSection = text
+        // "For the topping:" starts a section. A bare ":" names nothing.
+        final section = text
             .substring(0, text.length - 1)
             .replaceFirst(RegExp(r'^for the\s+', caseSensitive: false), '')
             .trim()
             .toLowerCase();
+        if (section.isNotEmpty) headerSection = section;
         continue;
       }
       final line = _parseLine(text, q, warnings);
       if (headerSection != null) line.section = headerSection;
       final label = _trailingParen(line.name);
       if (label != null) {
-        labels[line] = label.$2;
+        if (label.$2.isNotEmpty) labels[line] = label.$2;
         line.name = label.$1;
       }
       lines.add(line);
@@ -253,19 +254,30 @@ class RecipeParser {
   static final _fraction = RegExp(r'^(\d+)/(\d+)');
   static final _withVulgar = RegExp(r'^(\d+)?\s*([½¼¾⅓⅔⅛⅜⅝⅞⅕])');
   static final _decimal = RegExp(r'^(\d+(?:[.,]\d+)?|[.,]\d+)');
+  // "1,000" or "2,000,000.5": commas before groups of three digits.
+  static final _thousands = RegExp(r'^(\d{1,3}(?:,\d{3})+(?:\.\d+)?)(?!\d)');
 
   /// Reads a quantity at the start of [s]: returns (value, characters used).
   static (double, int)? _quantity(String s) {
+    // A zero denominator ("1/0") is not an amount.
     var m = _mixed.firstMatch(s);
     if (m != null) {
-      return (int.parse(m[1]!) + int.parse(m[2]!) / int.parse(m[3]!), m.end);
+      final d = int.parse(m[3]!);
+      if (d == 0) return null;
+      return (int.parse(m[1]!) + int.parse(m[2]!) / d, m.end);
     }
     m = _fraction.firstMatch(s);
-    if (m != null) return (int.parse(m[1]!) / int.parse(m[2]!), m.end);
+    if (m != null) {
+      final d = int.parse(m[2]!);
+      if (d == 0) return null;
+      return (int.parse(m[1]!) / d, m.end);
+    }
     m = _withVulgar.firstMatch(s);
     if (m != null) {
       return ((m[1] == null ? 0 : int.parse(m[1]!)) + _vulgar[m[2]]!, m.end);
     }
+    m = _thousands.firstMatch(s);
+    if (m != null) return (double.parse(m[1]!.replaceAll(',', '')), m.end);
     m = _decimal.firstMatch(s);
     if (m != null) return (double.parse(m[1]!.replaceAll(',', '.')), m.end);
     return null;

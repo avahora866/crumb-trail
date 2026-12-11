@@ -71,13 +71,14 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       final chain = own.basedOnVersionId == null
           ? <VersionData>[]
           : await _db.versionDao.loadChain(own.basedOnVersionId!);
+      if (!mounted) return;
       setState(() {
         _source = _EditorSource(view: view, own: own, parentChain: chain);
         _lines = [...own.lines];
         _steps = [...own.steps];
       });
     } catch (e) {
-      setState(() => _loadError = e);
+      if (mounted) setState(() => _loadError = e);
     }
   }
 
@@ -425,15 +426,14 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
           WarningsCard(
             warnings: orphans,
             trailing: (w) => TextButton(
+              // The warning holds the draft's copy of the override, whose
+              // position is its index in _lines / _steps (see _draft). An
+              // override made in this session has no id to match on.
               onPressed: () => _change(() {
-                if (w.line != null) {
-                  _lines.removeWhere(
-                    (l) =>
-                        identical(l, w.line) ||
-                        (l.id != null && l.id == w.line!.id),
-                  );
+                if (w.line != null) _lines.removeAt(w.line!.position);
+                if (w.step != null) {
+                  _removeStepOverride(_steps[w.step!.position]);
                 }
-                if (w.step != null) _removeStepOverride(w.step!);
               }),
               child: const Text('Remove'),
             ),

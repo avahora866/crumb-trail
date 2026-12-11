@@ -5,16 +5,92 @@ change is a new version, experiments live on branches, and variations inherit fr
 recipe. When the parent moves on, a variation is flagged **Behind**, and you choose when to
 take the change.
 
+It is for home cooks and bakers who tweak the same recipes again and again and want to
+know exactly what they changed, what they made, and how it turned out. Everything stays
+on the phone: there is no account and no server.
+
+## Features
+
+- **Recipe tree.** Master recipes are cards on the home screen, with their variations
+  (and variations of variations) nested below. Each shows its version number, last
+  rating and a Behind badge. Recipes can be archived (hidden unless you choose to show
+  archived ones) or deleted, but only if they have no variations and no bakes.
+- **Versions.** Saving an edit never changes old data: it writes a new version (v1, v2…)
+  with an optional message. The editor suggests one from the changes, e.g.
+  `Sugar 200 g → 250 g, +Vanilla`.
+- **Variations that inherit.** A variation stores only its differences from the parent:
+  *adjust* by a percentage (follows the parent), *set* a fixed amount (stops following),
+  *replace* an ingredient, *remove* it, or *add* a new one. Method steps can be reworded,
+  removed or inserted. The editor shows inherited lines in grey and tags each line
+  (`inherited`, `adjusted −20%`, `fixed`, `added`, `replaced`).
+- **Ingredient sections.** The same ingredient can be in several sections (e.g. sugar in
+  the batter and in the topping); they are separate lines.
+- **Linked amounts in steps.** Writing `{Butter}` in a step links it to that ingredient
+  line, so the step always shows the current amount, including in variations that adjust
+  or replace it.
+- **Branches.** Start a test branch from any version, save versions on it, then
+  **promote** it to main or **abandon** it. Test branches never affect variations until
+  promoted. Any old version can be **restored** onto a branch as a new version.
+- **Behind and accept update.** When a parent's main branch moves on, its variations show
+  `Behind Brownie v7 → v9`. The review screen shows the result side by side and lists
+  overrides that need a decision: orphaned ones (the parent no longer has what they
+  target), fixed amounts the parent changed, and steps both sides reworded.
+- **Preview with a parent branch.** See what a variation would become if a parent's test
+  branch were on main, without saving anything.
+- **Bake log.** "I made this" records a rating (1–10, optional) and notes against the
+  version you're viewing, and freezes the fully resolved recipe, so later changes never
+  rewrite what a past rating refers to.
+- **Compare.** Any two versions, two bakes, or a version and a preview, side by side with
+  added, removed and changed lines highlighted.
+- **Paste a recipe.** Paste or share text from another app to create a recipe, or paste a
+  new version of an existing one (see below).
+- **Units.** Amounts are stored in grams, millilitres, pieces, teaspoons, tablespoons or
+  pinches. Settings can show grams and millilitres as oz and fl oz.
+- **Backup.** Export everything to one zip and share it; import a zip to replace all data.
+  The home screen reminds you if you haven't exported for 30 days. Android Auto Backup
+  also saves the database.
+
+## Tech stack and structure
+
+Flutter 3.44.9 (Dart 3.12.2), Android only. State is managed with Riverpod 3, storage is
+SQLite through Drift, navigation uses go_router. Backups use `archive`, `file_picker` and
+`share_plus`.
+
+| Layer  | Where | What |
+|--------|-------|------|
+| Domain | `lib/domain/` | Pure Dart, no Flutter: `models.dart`, `resolver.dart` (`ChainBuilder`, `Resolver`), `version_diff.dart`, `recipe_parser.dart`, `import_builder.dart`, `step_text.dart` |
+| Data   | `lib/data/` | Drift tables (the eight tables of the design), DAOs (`RecipeDao`, `VersionDao`, `BakeDao`) and `recipe_import.dart`, which saves a pasted recipe |
+| State  | `lib/state/` | Riverpod providers. Each write bumps `dbRevisionProvider`, so read providers refetch. App settings are in `settings.dart`. |
+| UI     | `lib/ui/` | Recipe tree, detail, editor, branches & history, compare, bake log, accept update, paste, settings |
+| Backup | `lib/backup/` | Zip export (`VACUUM INTO` + photos + manifest), validated import |
+
+Android code (`android/`) adds the share-to-app intent (`MainActivity.kt`) and the Auto
+Backup rules. `tool/generate_icon.py` renders the launcher icon PNGs (needs Pillow).
+
 ## Running
 
-Requires Flutter 3.44.9 (Dart 3.12.2) or later on the 3.x line.
+Requires Flutter 3.44.9 (Dart 3.12.2) or later on the 3.x line, and the Android SDK to
+build or run the app.
 
 ```sh
 flutter pub get
 flutter run            # on an Android device or emulator
-flutter test           # resolver, DAO, backup and UI flow tests
 dart run build_runner build   # after changing tables or DAOs (generated files are committed)
 ```
+
+There is nothing to configure for debug builds. The app keeps its database
+(`crumb_trail.sqlite`) and `settings.json` in the app's documents folder.
+
+## Tests
+
+```sh
+flutter analyze
+flutter test           # resolver, parser, DAO, import, backup, settings and UI flow tests
+```
+
+Widget tests run headless. Set `SCREENSHOT_DIR` to a folder to have `app_flow_test.dart`
+and `import_flow_test.dart` save a PNG of each screen; they load the Material fonts from
+`$FLUTTER_ROOT/bin/cache/artifacts/material_fonts`.
 
 ## Signing
 
@@ -23,34 +99,32 @@ install them over the copy on the phone. The key is **not in git**. Keep
 `crumb-trail.jks` somewhere safe: if it's lost, the next APK can only be installed
 after uninstalling, which deletes the app's data unless you exported a backup first.
 
-To build a release, put the keystore at `android/crumb-trail.jks` and create
-`android/key.properties` (also ignored by git):
+To build a release (`flutter build apk --release`), put the keystore at
+`android/crumb-trail.jks` and create `android/key.properties` (also ignored by git):
 
 ```
 storeFile=crumb-trail.jks
-storePassword=android
-keyAlias=androiddebugkey
-keyPassword=android
+storePassword=<keystore password>
+keyAlias=<key alias>
+keyPassword=<key password>
 ```
 
-Or set `CRUMB_KEYSTORE` (path relative to `android/`), `CRUMB_KEYSTORE_PASSWORD`,
-`CRUMB_KEY_ALIAS` and `CRUMB_KEY_PASSWORD`. A release build without a key stops
-with an error instead of signing with a different one; debug builds don't need it.
+Or set these environment variables instead:
+
+| Variable | Meaning |
+|----------|---------|
+| `CRUMB_KEYSTORE` | Keystore path, relative to `android/` |
+| `CRUMB_KEYSTORE_PASSWORD` | Keystore password |
+| `CRUMB_KEY_ALIAS` | Key alias |
+| `CRUMB_KEY_PASSWORD` | Key password |
+
+A release build without a key stops with an error instead of signing with a different
+one; debug builds don't need it.
 
 The key is the one the first APKs were signed with (SHA-256
 `12:E8:44:03:…:3A:D2:10`), kept so updates install over them. Its certificate is
 named "Android Debug", which is fine for installing it yourself but not accepted
 by the Play Store.
-
-## Layout
-
-| Layer  | Where | What |
-|--------|-------|------|
-| Domain | `lib/domain/` | Pure Dart, no Flutter: `models.dart`, `resolver.dart` (`ChainBuilder`, `Resolver`), `version_diff.dart`, `recipe_parser.dart`, `import_builder.dart`, `step_text.dart` |
-| Data   | `lib/data/` | Drift tables (the eight tables of the design) and DAOs: `RecipeDao`, `VersionDao`, `BakeDao` |
-| State  | `lib/state/` | Riverpod providers. Each write bumps `dbRevisionProvider`, so read providers refetch. |
-| UI     | `lib/ui/` | Recipe tree, detail, editor, branches & history, compare, bake log, accept update, settings |
-| Backup | `lib/backup/` | Zip export (`VACUUM INTO` + photos + manifest), validated import |
 
 ## Design decisions made while implementing
 
@@ -69,6 +143,8 @@ by the Play Store.
   package is a no-op.
 - **Android Auto Backup** includes only the database and settings (`res/xml/*backup*`).
   Photos are covered by the zip export.
+- **Import replaces the database atomically.** The backup is copied next to the live file
+  and renamed over it, so a failed copy leaves the current data in place.
 
 ## Pasting a recipe
 
@@ -78,11 +154,13 @@ version…**). `RecipeParser` (`lib/domain/recipe_parser.dart`) reads it offline
 - **Layout:** first line is the name, the next paragraph the description; `INGREDIENTS`,
   `STEPS`/`METHOD` and `NOTES` headers. Without headers, lines starting with an amount are
   ingredients and numbered lines are steps.
-- **Amounts:** fractions (`½`, `1 1/2`), decimals, ranges (low end, with a warning).
+- **Amounts:** fractions (`½`, `1 1/2`), decimals, ranges (low end, with a warning). A
+  comma before a group of three digits separates thousands (`1,000` is 1000); any other
+  comma is a decimal point (`1,5` is 1.5).
   `kg`/`l`/`oz`/`lb`/cups convert to g or ml; `tsp`, `tbsp` and `pinch` are stored as
   written. Any other word stays in the name and the unit is `pcs`.
 - **Sections:** a label in brackets that two or more lines share, e.g. `(oat base)`,
-  becomes a section. Other bracketed text is a note.
+  becomes a section, as does a `For the topping:` line. Other bracketed text is a note.
 - **Linked amounts:** where a step mentions an ingredient line, the step stores a link
   (`{{line:section|id|name}}`) instead of the number, so it always shows the current
   amount, including in variations. In the editor links show as `{Name}`.
@@ -92,7 +170,17 @@ Everything is shown for review before saving. Pasting into an existing recipe sa
 next version; on a variation it's saved as overrides of the parent, as percentages or
 fixed amounts. Schema version 2 adds `recipe.description`.
 
-## Not yet built (per the design's milestone 8)
+## Known limitations
 
-Bake photos (`bake_photo` table, `image_picker`) and batch-relative amounts. The backup
-already includes a `photos/` folder if one exists.
+- **Not yet built** (per the design's milestone 8): bake photos (`bake_photo` table,
+  `image_picker`) and batch-relative amounts. The backup already includes a `photos/`
+  folder if one exists.
+- **Android only.** There is no iOS, web or desktop project.
+- **Archiving a recipe hides its variations too** in the tree, even ones that are not
+  archived, until you show archived recipes.
+- **Pasting a new version of a variation** stores changed ingredients as overrides keyed
+  by ingredient and section, so a reordered ingredient list keeps the parent's order.
+- **Ingredients cannot be renamed or merged** from the app, and unused ones stay in the
+  catalogue.
+- The release key's certificate is a debug certificate, so the APK can't go on the Play
+  Store (see Signing).

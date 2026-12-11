@@ -84,4 +84,58 @@ Quick dough
     expect(p.steps, hasLength(2));
     expect(p.steps.first.mentionCount, 2);
   });
+
+  test('a blank section header or label never makes an empty section', () {
+    // The recipe view capitalises section names, so an empty one crashes it.
+    final header = RecipeParser.parse('''
+Cake
+INGREDIENTS
+:
+• 100 g flour
+• 50 g sugar
+STEPS
+1. Mix.
+''');
+    expect(header.lines.map((l) => l.section), ['main', 'main']);
+
+    final label = RecipeParser.parse('''
+Cake
+INGREDIENTS
+• 100 g flour ( )
+• 50 g sugar ( )
+STEPS
+1. Mix.
+''');
+    expect(label.lines.map((l) => l.section), ['main', 'main']);
+    expect(label.lines.map((l) => l.name), ['Flour', 'Sugar']);
+  });
+
+  test('a fraction with a zero denominator is not read as an amount', () {
+    final p = RecipeParser.parse('''
+Cake
+INGREDIENTS
+• 1/0 cup flour
+• 0/0 g sugar
+STEPS
+1. Mix.
+''');
+    expect(p.lines, hasLength(2));
+    for (final l in p.lines) {
+      expect(l.amount == null || l.amount!.isFinite, isTrue);
+    }
+  });
+
+  test('a comma before three digits groups thousands', () {
+    final p = RecipeParser.parse('''
+Bread
+INGREDIENTS
+• 1,000 g flour
+• 1,250.5 ml water
+• 1,5 kg potatoes
+• 2,000,000 mg salt
+STEPS
+1. Mix.
+''');
+    expect(p.lines.map((l) => l.amount), [1000, 1250.5, 1500, 2000]);
+  });
 }

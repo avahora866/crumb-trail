@@ -130,6 +130,7 @@ class _AcceptUpdateScreenState extends ConsumerState<AcceptUpdateScreen> {
   final _dropLines = <int>{};
   final _dropSteps = <int>{};
   var _initialised = false;
+  var _accepting = false;
 
   @override
   Widget build(BuildContext context) {
@@ -263,7 +264,7 @@ class _AcceptUpdateScreenState extends ConsumerState<AcceptUpdateScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: FilledButton(
-                          onPressed: () => _accept(context),
+                          onPressed: _accepting ? null : () => _accept(context),
                           child: Text('Accept v${p.behind.toNumber}'),
                         ),
                       ),
@@ -292,6 +293,9 @@ class _AcceptUpdateScreenState extends ConsumerState<AcceptUpdateScreen> {
   }
 
   Future<void> _accept(BuildContext context) async {
+    // A second tap while the first is saving would accept twice and add a
+    // duplicate version.
+    setState(() => _accepting = true);
     final id = await guarded(
       context,
       () => ref
@@ -303,7 +307,9 @@ class _AcceptUpdateScreenState extends ConsumerState<AcceptUpdateScreen> {
             dropStepIds: _dropSteps,
           ),
     );
-    if (id != null && context.mounted) {
+    if (!context.mounted) return;
+    setState(() => _accepting = false);
+    if (id != null) {
       showMessage(context, 'Update accepted');
       context.pop();
     }

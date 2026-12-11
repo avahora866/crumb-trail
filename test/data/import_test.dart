@@ -239,6 +239,7 @@ void main() {
 
   test('a schema 1 database is upgraded with the description column', () async {
     final dir = await Directory.systemTemp.createTemp('crumb_mig');
+    addTearDown(() => dir.delete(recursive: true));
     final path = '${dir.path}/old.sqlite';
     // Build a schema-1 file: create the current schema, drop the new column,
     // and mark it as version 1.
@@ -260,6 +261,5 @@ void main() {
       'Now with a description',
     );
     await upgraded.close();
-    await dir.delete(recursive: true);
   });
 }
