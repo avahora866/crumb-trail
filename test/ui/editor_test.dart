@@ -27,10 +27,12 @@ void main() {
         () => Directory.systemTemp.createTemp('crumb_editor'),
       ))!;
       final db = AppDatabase(NativeDatabase.memory());
-      addTearDown(() => tester.runAsync(() async {
-        await db.close();
-        await docs.delete(recursive: true);
-      }));
+      addTearDown(
+        () => tester.runAsync(() async {
+          await db.close();
+          await docs.delete(recursive: true);
+        }),
+      );
       late int child;
       await tester.runAsync(() async {
         await SettingsStore(
