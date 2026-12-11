@@ -189,6 +189,14 @@ class _NodeTile extends StatelessWidget {
                           style: theme.textTheme.bodySmall,
                         ),
                       RatingChip(node.lastRating),
+                      if (node.recipe.calories != null ||
+                          node.recipe.protein != null)
+                        NutritionLine(
+                          calories: node.recipe.calories,
+                          protein: node.recipe.protein,
+                          perServing: false,
+                          style: theme.textTheme.bodySmall,
+                        ),
                       if (node.behindLabel != null)
                         Badge2(node.behindLabel!, warning: true),
                     ],

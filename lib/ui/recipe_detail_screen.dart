@@ -60,6 +60,14 @@ class _Header extends ConsumerWidget {
               ),
             ),
           ),
+        if (v.recipe.calories != null || v.recipe.protein != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: NutritionLine(
+              calories: v.recipe.calories,
+              protein: v.recipe.protein,
+            ),
+          ),
         if (v.recipe.archived)
           const Padding(
             padding: EdgeInsets.only(bottom: 8),
@@ -299,6 +307,22 @@ class _Menu extends ConsumerWidget {
                 () => db.recipeDao.setDescription(view.recipe.id, desc),
               );
             }
+          case 'nutrition':
+            final n = await promptNutrition(
+              context,
+              calories: view.recipe.calories,
+              protein: view.recipe.protein,
+            );
+            if (n != null && context.mounted) {
+              await guarded(
+                context,
+                () => db.recipeDao.setNutrition(
+                  view.recipe.id,
+                  calories: n.calories,
+                  protein: n.protein,
+                ),
+              );
+            }
           case 'paste':
             context.push(
               Uri(
@@ -345,6 +369,10 @@ class _Menu extends ConsumerWidget {
         const PopupMenuItem(
           value: 'description',
           child: Text('Edit description'),
+        ),
+        const PopupMenuItem(
+          value: 'nutrition',
+          child: Text('Edit calories & protein'),
         ),
         PopupMenuItem(
           value: 'archive',

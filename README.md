@@ -47,6 +47,10 @@ on the phone: there is no account and no server.
   page with the amounts it uses. Times in a step ("bake 25–30 minutes") get a one-tap
   timer; running timers stay at the top, can be paused, and buzz when they're up. The
   last page offers "I made this" to log the bake.
+- **Calories and protein.** Each recipe can store calories (kcal) and protein (g) for
+  one serving: recipe menu → **Edit calories & protein**. They show on the home card,
+  under the description, and on the first page of cooking mode. Leave a field empty to
+  clear it. Variations have their own values.
 - **Paste a recipe.** Paste or share text from another app to create a recipe, or paste a
   new version of an existing one (see below).
 - **Units.** Amounts are stored in grams, millilitres, pieces, teaspoons, tablespoons or
@@ -169,11 +173,16 @@ version…**). `RecipeParser` (`lib/domain/recipe_parser.dart`) reads it offline
 - **Linked amounts:** where a step mentions an ingredient line, the step stores a link
   (`{{line:section|id|name}}`) instead of the number, so it always shows the current
   amount, including in variations. In the editor links show as `{Name}`.
+- **Nutrition:** calories and protein anywhere in the description or notes
+  (`Per serving: 420 kcal, 32 g protein`, `Calories: 420`, `Protein: 32g`) fill the
+  recipe's calories and protein. A line with nothing else is dropped from the text.
+  Pasting a new version changes only the values the text states.
 - **NOTES** become the version message.
 
 Everything is shown for review before saving. Pasting into an existing recipe saves the
 next version; on a variation it's saved as overrides of the parent, as percentages or
-fixed amounts. Schema version 2 adds `recipe.description`.
+fixed amounts. Schema version 2 adds `recipe.description`; version 3 adds `recipe.calories` and
+`recipe.protein`.
 
 ## Known limitations
 

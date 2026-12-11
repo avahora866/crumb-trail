@@ -35,6 +35,12 @@ class Recipes extends Table {
 
   /// One-line summary shown under the name. Added in schema 2.
   TextColumn get description => text().nullable()();
+
+  /// Calories (kcal) in one serving. Added in schema 3.
+  IntColumn get calories => integer().nullable()();
+
+  /// Protein in grams in one serving. Added in schema 3.
+  RealColumn get protein => real().nullable()();
 }
 
 /// Named line of versions within one recipe.

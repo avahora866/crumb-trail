@@ -172,6 +172,8 @@ class RecipeImporter {
       return db.recipeDao.createMaster(
         name: p.name,
         description: p.description,
+        calories: p.calories,
+        protein: p.protein,
         message: message,
         lines: built.lines,
         steps: built.steps,
@@ -185,6 +187,15 @@ class RecipeImporter {
     );
     if (updateDescription && p.description.trim().isNotEmpty) {
       await db.recipeDao.setDescription(ctx.recipe!.id, p.description);
+    }
+    if (p.calories != null || p.protein != null) {
+      // Values the paste doesn't state stay as they were.
+      final current = await db.recipeDao.recipe(ctx.recipe!.id);
+      await db.recipeDao.setNutrition(
+        ctx.recipe!.id,
+        calories: p.calories ?? current.calories,
+        protein: p.protein ?? current.protein,
+      );
     }
     return ctx.recipe!.id;
   });
