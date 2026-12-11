@@ -154,7 +154,9 @@ version…**). `RecipeParser` (`lib/domain/recipe_parser.dart`) reads it offline
 - **Layout:** first line is the name, the next paragraph the description; `INGREDIENTS`,
   `STEPS`/`METHOD` and `NOTES` headers. Without headers, lines starting with an amount are
   ingredients and numbered lines are steps.
-- **Amounts:** fractions (`½`, `1 1/2`), decimals, ranges (low end, with a warning).
+- **Amounts:** fractions (`½`, `1 1/2`), decimals, ranges (low end, with a warning). A
+  comma before a group of three digits separates thousands (`1,000` is 1000); any other
+  comma is a decimal point (`1,5` is 1.5).
   `kg`/`l`/`oz`/`lb`/cups convert to g or ml; `tsp`, `tbsp` and `pinch` are stored as
   written. Any other word stays in the name and the unit is `pcs`.
 - **Sections:** a label in brackets that two or more lines share, e.g. `(oat base)`,
@@ -176,8 +178,6 @@ fixed amounts. Schema version 2 adds `recipe.description`.
 - **Android only.** There is no iOS, web or desktop project.
 - **Archiving a recipe hides its variations too** in the tree, even ones that are not
   archived, until you show archived recipes.
-- **A comma in an amount is read as a decimal point**, so a pasted `1,000 g` becomes 1 g.
-  Check amounts on the review screen.
 - **Pasting a new version of a variation** stores changed ingredients as overrides keyed
   by ingredient and section, so a reordered ingredient list keeps the parent's order.
 - **Ingredients cannot be renamed or merged** from the app, and unused ones stay in the

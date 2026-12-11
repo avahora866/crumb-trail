@@ -124,4 +124,18 @@ STEPS
       expect(l.amount == null || l.amount!.isFinite, isTrue);
     }
   });
+
+  test('a comma before three digits groups thousands', () {
+    final p = RecipeParser.parse('''
+Bread
+INGREDIENTS
+• 1,000 g flour
+• 1,250.5 ml water
+• 1,5 kg potatoes
+• 2,000,000 mg salt
+STEPS
+1. Mix.
+''');
+    expect(p.lines.map((l) => l.amount), [1000, 1250.5, 1500, 2000]);
+  });
 }

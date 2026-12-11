@@ -254,6 +254,8 @@ class RecipeParser {
   static final _fraction = RegExp(r'^(\d+)/(\d+)');
   static final _withVulgar = RegExp(r'^(\d+)?\s*([½¼¾⅓⅔⅛⅜⅝⅞⅕])');
   static final _decimal = RegExp(r'^(\d+(?:[.,]\d+)?|[.,]\d+)');
+  // "1,000" or "2,000,000.5": commas before groups of three digits.
+  static final _thousands = RegExp(r'^(\d{1,3}(?:,\d{3})+(?:\.\d+)?)(?!\d)');
 
   /// Reads a quantity at the start of [s]: returns (value, characters used).
   static (double, int)? _quantity(String s) {
@@ -274,6 +276,8 @@ class RecipeParser {
     if (m != null) {
       return ((m[1] == null ? 0 : int.parse(m[1]!)) + _vulgar[m[2]]!, m.end);
     }
+    m = _thousands.firstMatch(s);
+    if (m != null) return (double.parse(m[1]!.replaceAll(',', '')), m.end);
     m = _decimal.firstMatch(s);
     if (m != null) return (double.parse(m[1]!.replaceAll(',', '.')), m.end);
     return null;
