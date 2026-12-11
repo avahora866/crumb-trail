@@ -42,6 +42,11 @@ on the phone: there is no account and no server.
   rewrite what a past rating refers to.
 - **Compare.** Any two versions, two bakes, or a version and a preview, side by side with
   added, removed and changed lines highlighted.
+- **Cooking mode.** "Start cooking" opens a full-screen, step-by-step view that keeps
+  the screen on: an ingredient checklist with scaling (½× to 3×), then one large step per
+  page with the amounts it uses. Times in a step ("bake 25–30 minutes") get a one-tap
+  timer; running timers stay at the top, can be paused, and buzz when they're up. The
+  last page offers "I made this" to log the bake.
 - **Paste a recipe.** Paste or share text from another app to create a recipe, or paste a
   new version of an existing one (see below).
 - **Units.** Amounts are stored in grams, millilitres, pieces, teaspoons, tablespoons or
@@ -58,7 +63,7 @@ SQLite through Drift, navigation uses go_router. Backups use `archive`, `file_pi
 
 | Layer  | Where | What |
 |--------|-------|------|
-| Domain | `lib/domain/` | Pure Dart, no Flutter: `models.dart`, `resolver.dart` (`ChainBuilder`, `Resolver`), `version_diff.dart`, `recipe_parser.dart`, `import_builder.dart`, `step_text.dart` |
+| Domain | `lib/domain/` | Pure Dart, no Flutter: `models.dart`, `resolver.dart` (`ChainBuilder`, `Resolver`), `version_diff.dart`, `recipe_parser.dart`, `step_timers.dart`, `import_builder.dart`, `step_text.dart` |
 | Data   | `lib/data/` | Drift tables (the eight tables of the design), DAOs (`RecipeDao`, `VersionDao`, `BakeDao`) and `recipe_import.dart`, which saves a pasted recipe |
 | State  | `lib/state/` | Riverpod providers. Each write bumps `dbRevisionProvider`, so read providers refetch. App settings are in `settings.dart`. |
 | UI     | `lib/ui/` | Recipe tree, detail, editor, branches & history, compare, bake log, accept update, paste, settings |

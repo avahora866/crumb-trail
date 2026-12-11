@@ -250,6 +250,38 @@ void main() {
     expect(find.text('Swirl warm Biscoff on top.'), findsOneWidget);
     await _shot(tester, '2-detail');
 
+    // Cooking mode: ingredients, scaling, steps and a timer.
+    await tester.tap(find.text('Start cooking'));
+    await settle();
+    expect(find.text('Gather your ingredients'), findsOneWidget);
+    await tester.tap(find.text('2×'));
+    await settle();
+    expect(find.textContaining('400 g'), findsOneWidget); // 200 g sugar × 2
+    await _shot(tester, '2a-cook-ingredients');
+    await tester.tap(find.text('Start'));
+    await settle();
+    expect(find.text('Step 1 of 4'), findsOneWidget);
+    expect(find.text('Melt the butter and chocolate.'), findsOneWidget);
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.text('Next').hitTestable());
+      await settle();
+    }
+    expect(find.text('Step 4 of 4'), findsOneWidget);
+    await tester.tap(find.text('Start 25 min timer'));
+    await tester.pump(const Duration(seconds: 2));
+    await settle();
+    expect(find.textContaining('24:5'), findsOneWidget);
+    await _shot(tester, '2b-cook-step');
+    await tester.tap(find.text('Finish'));
+    await settle();
+    expect(find.text('All done!'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await settle();
+    expect(find.text('Stop cooking?'), findsOneWidget);
+    await tester.tap(find.text('Stop'));
+    await settle();
+    expect(find.text('Start cooking'), findsOneWidget);
+
     // Accept the update.
     await tester.tap(find.text('Review'));
     await settle();

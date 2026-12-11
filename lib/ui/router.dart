@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'accept_update_screen.dart';
 import 'bake_screens.dart';
 import 'compare_screen.dart';
+import 'cook_screen.dart';
 import 'editor_screen.dart';
 import 'history_screen.dart';
 import 'import_screen.dart';
@@ -37,6 +38,10 @@ GoRouter buildRouter() => GoRouter(
       path: '/recipe/:id',
       builder: (c, s) => RecipeDetailScreen(recipeId: _id(s)),
       routes: [
+        GoRoute(
+          path: 'cook',
+          builder: (c, s) => CookScreen(recipeId: _id(s)),
+        ),
         GoRoute(
           path: 'edit',
           builder: (c, s) => EditorScreen(recipeId: _id(s)),

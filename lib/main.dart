@@ -50,7 +50,14 @@ class CrumbTrailApp extends StatelessWidget {
     const seed = Color(0xFF8D5524); // brownie
     return MaterialApp.router(
       title: 'Crumb Trail',
+      debugShowCheckedModeBanner: false,
       routerConfig: router,
+      // Android draws the app behind the system navigation bar (edge to
+      // edge). Keep every screen above it so bottom buttons stay tappable.
+      builder: (context, child) => ColoredBox(
+        color: Theme.of(context).colorScheme.surface,
+        child: SafeArea(top: false, child: child ?? const SizedBox.shrink()),
+      ),
       theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: seed)),
       darkTheme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
