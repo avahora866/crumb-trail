@@ -71,13 +71,14 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       final chain = own.basedOnVersionId == null
           ? <VersionData>[]
           : await _db.versionDao.loadChain(own.basedOnVersionId!);
+      if (!mounted) return;
       setState(() {
         _source = _EditorSource(view: view, own: own, parentChain: chain);
         _lines = [...own.lines];
         _steps = [...own.steps];
       });
     } catch (e) {
-      setState(() => _loadError = e);
+      if (mounted) setState(() => _loadError = e);
     }
   }
 
