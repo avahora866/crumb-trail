@@ -6,6 +6,7 @@ import 'package:crumb_trail/domain/models.dart';
 import 'package:crumb_trail/main.dart';
 import 'package:crumb_trail/state/providers.dart';
 import 'package:crumb_trail/state/settings.dart';
+import 'package:crumb_trail/state/timer_alerts.dart';
 import 'package:crumb_trail/ui/router.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -70,6 +71,21 @@ VersionLine base(
   amount: amount,
   unit: unit,
 );
+
+/// Records the notifications cooking mode schedules and cancels.
+class _FakeAlerts implements TimerAlerts {
+  final scheduled = <int, (DateTime, String, String)>{};
+  final cancelled = <int>[];
+  var permissionAsked = false;
+
+  @override
+  Future<void> requestPermission() async => permissionAsked = true;
+  @override
+  Future<void> schedule(int id, DateTime at, String title, String body) async =>
+      scheduled[id] = (at, title, body);
+  @override
+  Future<void> cancel(int id) async => cancelled.add(id);
+}
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -210,6 +226,7 @@ void main() {
     });
 
     final router = buildRouter();
+    final alerts = _FakeAlerts();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -217,6 +234,7 @@ void main() {
             AppPaths(docsDir: docs!, dbPath: p.join(docs.path, 'x.sqlite')),
           ),
           databaseOpenerProvider.overrideWithValue(() => db),
+          timerAlertsProvider.overrideWithValue(alerts),
         ],
         child: RepaintBoundary(
           key: _shotKey,
@@ -284,6 +302,25 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await settle();
     expect(find.textContaining('24:5'), findsOneWidget);
+    // A system notification is scheduled for when the timer ends.
+    expect(alerts.permissionAsked, isTrue);
+    expect(alerts.scheduled, hasLength(1));
+    final (at, alertTitle, alertBody) = alerts.scheduled.values.single;
+    expect(alertTitle, 'Step 4 timer is up');
+    expect(alertBody, startsWith('25 min'));
+    expect(
+      at.difference(DateTime.now()).inSeconds,
+      inInclusiveRange(23 * 60, 25 * 60),
+    );
+    final alertId = alerts.scheduled.keys.single;
+    // Pausing cancels it; resuming schedules it again.
+    await tester.tap(find.byTooltip('Pause'));
+    await settle();
+    expect(alerts.cancelled, [alertId]);
+    alerts.scheduled.clear();
+    await tester.tap(find.byTooltip('Resume'));
+    await settle();
+    expect(alerts.scheduled.keys, [alertId]);
     await _shot(tester, '2b-cook-step');
     await tester.tap(find.text('Finish'));
     await settle();
@@ -294,6 +331,8 @@ void main() {
     await tester.tap(find.text('Stop'));
     await settle();
     expect(find.text('Start cooking'), findsOneWidget);
+    // Leaving cooking mode clears the timer and its notification.
+    expect(alerts.cancelled.last, alertId);
 
     // Accept the update.
     await tester.tap(find.text('Review'));
