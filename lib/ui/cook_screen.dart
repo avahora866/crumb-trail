@@ -10,6 +10,7 @@ import '../domain/step_text.dart';
 import '../domain/step_timers.dart';
 import '../state/providers.dart';
 import '../state/settings.dart';
+import '../state/timer_alerts.dart';
 import 'bake_screens.dart';
 import 'format.dart';
 import 'widgets.dart';
@@ -34,16 +35,20 @@ class _CookScreenState extends ConsumerState<CookScreen> {
   final _gathered = <LineKey>{};
   final _timers = <_RunningTimer>[];
   Timer? _tick;
+  int _nextTimerId = 1;
+  late final TimerAlerts _alerts;
 
   @override
   void initState() {
     super.initState();
+    _alerts = ref.read(timerAlertsProvider);
     WakelockPlus.enable().catchError((_) {});
   }
 
   @override
   void dispose() {
     WakelockPlus.disable().catchError((_) {});
+    _cancelAlerts();
     _tick?.cancel();
     _pages.dispose();
     super.dispose();
@@ -56,17 +61,39 @@ class _CookScreenState extends ConsumerState<CookScreen> {
   );
 
   void _startTimer(int stepNo, StepTimer t) {
-    setState(() {
-      _timers.add(
-        _RunningTimer(
-          step: stepNo,
-          label: t.label,
-          length: t.duration,
-          end: DateTime.now().add(t.duration),
-        ),
-      );
-    });
+    final timer = _RunningTimer(
+      id: _nextTimerId++,
+      step: stepNo,
+      label: t.label,
+      length: t.duration,
+      end: DateTime.now().add(t.duration),
+    );
+    setState(() => _timers.add(timer));
     _tick ??= Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
+    _alerts.requestPermission().then((_) => _scheduleAlert(timer));
+  }
+
+  /// A system notification for when [t] ends, so it is heard with the app
+  /// in the background or the screen locked.
+  void _scheduleAlert(_RunningTimer t) {
+    if (!mounted || !_timers.contains(t) || t.pausedLeft != null) return;
+    final name = ref
+        .read(recipeViewProvider(widget.recipeId))
+        .value
+        ?.recipe
+        .name;
+    _alerts.schedule(
+      t.id,
+      t.end,
+      'Step ${t.step} timer is up',
+      [t.label, ?name].join(' · '),
+    );
+  }
+
+  void _cancelAlerts() {
+    for (final t in _timers) {
+      _alerts.cancel(t.id);
+    }
   }
 
   void _onTick() {
@@ -108,9 +135,17 @@ class _CookScreenState extends ConsumerState<CookScreen> {
         t.pausedLeft = t.remaining(now);
       }
     });
+    if (t.pausedLeft == null) {
+      _scheduleAlert(t);
+    } else {
+      _alerts.cancel(t.id);
+    }
   }
 
-  void _remove(_RunningTimer t) => setState(() => _timers.remove(t));
+  void _remove(_RunningTimer t) {
+    _alerts.cancel(t.id);
+    setState(() => _timers.remove(t));
+  }
 
   Future<bool> _confirmLeave() async {
     if (_timers.isEmpty) return true;
@@ -132,6 +167,7 @@ class _CookScreenState extends ConsumerState<CookScreen> {
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
         if (await _confirmLeave() && context.mounted) {
+          _cancelAlerts();
           setState(_timers.clear);
           Navigator.of(context).pop();
         }
@@ -479,12 +515,15 @@ ResolvedRecipe _scaled(ResolvedRecipe r, double factor) => factor == 1
 
 class _RunningTimer {
   _RunningTimer({
+    required this.id,
     required this.step,
     required this.label,
     required this.length,
     required this.end,
   });
 
+  /// Also the id of its notification.
+  final int id;
   final int step;
   final String label;
   final Duration length;

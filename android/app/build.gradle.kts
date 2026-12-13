@@ -17,12 +17,15 @@ fun signingValue(prop: String, env: String): String? =
 
 android {
     namespace = "dev.crumbtrail.crumb_trail"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications needs 37.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // Needed by flutter_local_notifications for scheduled notifications.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -68,6 +71,10 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
 // A release signed with another key won't install over the app on your

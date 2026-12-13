@@ -45,8 +45,11 @@ on the phone: there is no account and no server.
 - **Cooking mode.** "Start cooking" opens a full-screen, step-by-step view that keeps
   the screen on: an ingredient checklist with scaling (½× to 3×), then one large step per
   page with the amounts it uses. Times in a step ("bake 25–30 minutes") get a one-tap
-  timer; running timers stay at the top, can be paused, and buzz when they're up. The
-  last page offers "I made this" to log the bake.
+  timer; running timers stay at the top, can be paused, and buzz when they're up. When a
+  timer ends the phone also shows a notification that rings until it's opened or swiped
+  away, so you hear it with the app in the background or the screen locked (Android asks
+  for notification permission the first time you start a timer). The last page offers
+  "I made this" to log the bake.
 - **Calories and protein.** Each recipe can store calories (kcal) and protein (g) for
   one serving: recipe menu → **Edit calories & protein**. They show on the home card,
   under the description, and on the first page of cooking mode. Leave a field empty to
@@ -63,7 +66,7 @@ on the phone: there is no account and no server.
 
 Flutter 3.44.9 (Dart 3.12.2), Android only. State is managed with Riverpod 3, storage is
 SQLite through Drift, navigation uses go_router. Backups use `archive`, `file_picker` and
-`share_plus`.
+`share_plus`; timer notifications use `flutter_local_notifications`.
 
 | Layer  | Where | What |
 |--------|-------|------|
