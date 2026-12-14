@@ -11,6 +11,7 @@ import 'import_screen.dart';
 import 'home_screen.dart';
 import 'recipe_detail_screen.dart';
 import 'settings_screen.dart';
+import 'tags_screen.dart';
 
 int _id(GoRouterState s, [String name = 'id']) =>
     int.parse(s.pathParameters[name]!);
@@ -29,7 +30,13 @@ GoRouter buildRouter() => GoRouter(
         );
       },
     ),
-    GoRoute(path: '/settings', builder: (c, s) => const SettingsScreen()),
+    GoRoute(
+      path: '/settings',
+      builder: (c, s) => const SettingsScreen(),
+      routes: [
+        GoRoute(path: 'tags', builder: (c, s) => const ManageTagsScreen()),
+      ],
+    ),
     GoRoute(
       path: '/new',
       builder: (c, s) => EditorScreen(

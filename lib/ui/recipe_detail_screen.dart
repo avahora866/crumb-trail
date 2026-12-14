@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../state/providers.dart';
 import 'bake_screens.dart';
+import 'tags_screen.dart';
 import 'widgets.dart';
 
 /// The resolved recipe for the current main head (or the selected branch).
@@ -323,6 +324,8 @@ class _Menu extends ConsumerWidget {
                 ),
               );
             }
+          case 'labels':
+            await showLabelsDialog(context, ref, recipeId: view.recipe.id);
           case 'paste':
             context.push(
               Uri(
@@ -374,6 +377,7 @@ class _Menu extends ConsumerWidget {
           value: 'nutrition',
           child: Text('Edit calories & protein'),
         ),
+        const PopupMenuItem(value: 'labels', child: Text('Category & tags')),
         PopupMenuItem(
           value: 'archive',
           child: Text(view.recipe.archived ? 'Unarchive' : 'Archive'),
