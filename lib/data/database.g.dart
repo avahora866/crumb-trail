@@ -1325,6 +1325,17 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, RecipeRow> {
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1336,6 +1347,7 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, RecipeRow> {
     description,
     calories,
     protein,
+    category,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1413,6 +1425,12 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, RecipeRow> {
         protein.isAcceptableOrUnknown(data['protein']!, _proteinMeta),
       );
     }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
     return context;
   }
 
@@ -1458,6 +1476,10 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, RecipeRow> {
         DriftSqlType.double,
         data['${effectivePrefix}protein'],
       ),
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      ),
     );
   }
 
@@ -1485,6 +1507,9 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
 
   /// Protein in grams in one serving. Added in schema 3.
   final double? protein;
+
+  /// [RecipeCategory] name; set on masters only. Added in schema 5.
+  final String? category;
   const RecipeRow({
     required this.id,
     required this.name,
@@ -1495,6 +1520,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     this.description,
     this.calories,
     this.protein,
+    this.category,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1517,6 +1543,9 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     }
     if (!nullToAbsent || protein != null) {
       map['protein'] = Variable<double>(protein);
+    }
+    if (!nullToAbsent || category != null) {
+      map['category'] = Variable<String>(category);
     }
     return map;
   }
@@ -1542,6 +1571,9 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
       protein: protein == null && nullToAbsent
           ? const Value.absent()
           : Value(protein),
+      category: category == null && nullToAbsent
+          ? const Value.absent()
+          : Value(category),
     );
   }
 
@@ -1560,6 +1592,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
       description: serializer.fromJson<String?>(json['description']),
       calories: serializer.fromJson<int?>(json['calories']),
       protein: serializer.fromJson<double?>(json['protein']),
+      category: serializer.fromJson<String?>(json['category']),
     );
   }
   @override
@@ -1575,6 +1608,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
       'description': serializer.toJson<String?>(description),
       'calories': serializer.toJson<int?>(calories),
       'protein': serializer.toJson<double?>(protein),
+      'category': serializer.toJson<String?>(category),
     };
   }
 
@@ -1588,6 +1622,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     Value<String?> description = const Value.absent(),
     Value<int?> calories = const Value.absent(),
     Value<double?> protein = const Value.absent(),
+    Value<String?> category = const Value.absent(),
   }) => RecipeRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -1600,6 +1635,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     description: description.present ? description.value : this.description,
     calories: calories.present ? calories.value : this.calories,
     protein: protein.present ? protein.value : this.protein,
+    category: category.present ? category.value : this.category,
   );
   RecipeRow copyWithCompanion(RecipesCompanion data) {
     return RecipeRow(
@@ -1618,6 +1654,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
           : this.description,
       calories: data.calories.present ? data.calories.value : this.calories,
       protein: data.protein.present ? data.protein.value : this.protein,
+      category: data.category.present ? data.category.value : this.category,
     );
   }
 
@@ -1632,7 +1669,8 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
           ..write('archived: $archived, ')
           ..write('description: $description, ')
           ..write('calories: $calories, ')
-          ..write('protein: $protein')
+          ..write('protein: $protein, ')
+          ..write('category: $category')
           ..write(')'))
         .toString();
   }
@@ -1648,6 +1686,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     description,
     calories,
     protein,
+    category,
   );
   @override
   bool operator ==(Object other) =>
@@ -1661,7 +1700,8 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
           other.archived == this.archived &&
           other.description == this.description &&
           other.calories == this.calories &&
-          other.protein == this.protein);
+          other.protein == this.protein &&
+          other.category == this.category);
 }
 
 class RecipesCompanion extends UpdateCompanion<RecipeRow> {
@@ -1674,6 +1714,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
   final Value<String?> description;
   final Value<int?> calories;
   final Value<double?> protein;
+  final Value<String?> category;
   const RecipesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -1684,6 +1725,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     this.description = const Value.absent(),
     this.calories = const Value.absent(),
     this.protein = const Value.absent(),
+    this.category = const Value.absent(),
   });
   RecipesCompanion.insert({
     this.id = const Value.absent(),
@@ -1695,6 +1737,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     this.description = const Value.absent(),
     this.calories = const Value.absent(),
     this.protein = const Value.absent(),
+    this.category = const Value.absent(),
   }) : name = Value(name),
        createdAt = Value(createdAt);
   static Insertable<RecipeRow> custom({
@@ -1707,6 +1750,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     Expression<String>? description,
     Expression<int>? calories,
     Expression<double>? protein,
+    Expression<String>? category,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1718,6 +1762,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
       if (description != null) 'description': description,
       if (calories != null) 'calories': calories,
       if (protein != null) 'protein': protein,
+      if (category != null) 'category': category,
     });
   }
 
@@ -1731,6 +1776,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     Value<String?>? description,
     Value<int?>? calories,
     Value<double?>? protein,
+    Value<String?>? category,
   }) {
     return RecipesCompanion(
       id: id ?? this.id,
@@ -1742,6 +1788,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
       description: description ?? this.description,
       calories: calories ?? this.calories,
       protein: protein ?? this.protein,
+      category: category ?? this.category,
     );
   }
 
@@ -1775,6 +1822,9 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     if (protein.present) {
       map['protein'] = Variable<double>(protein.value);
     }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
     return map;
   }
 
@@ -1789,7 +1839,8 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
           ..write('archived: $archived, ')
           ..write('description: $description, ')
           ..write('calories: $calories, ')
-          ..write('protein: $protein')
+          ..write('protein: $protein, ')
+          ..write('category: $category')
           ..write(')'))
         .toString();
   }
@@ -4104,6 +4155,415 @@ class IdeaTagsCompanion extends UpdateCompanion<IdeaTagRow> {
   }
 }
 
+class $RecipeTagNamesTable extends RecipeTagNames
+    with TableInfo<$RecipeTagNamesTable, RecipeTagNameRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RecipeTagNamesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'recipe_tag_name';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RecipeTagNameRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RecipeTagNameRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RecipeTagNameRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+    );
+  }
+
+  @override
+  $RecipeTagNamesTable createAlias(String alias) {
+    return $RecipeTagNamesTable(attachedDatabase, alias);
+  }
+}
+
+class RecipeTagNameRow extends DataClass
+    implements Insertable<RecipeTagNameRow> {
+  final int id;
+  final String name;
+  const RecipeTagNameRow({required this.id, required this.name});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    return map;
+  }
+
+  RecipeTagNamesCompanion toCompanion(bool nullToAbsent) {
+    return RecipeTagNamesCompanion(id: Value(id), name: Value(name));
+  }
+
+  factory RecipeTagNameRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RecipeTagNameRow(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+    };
+  }
+
+  RecipeTagNameRow copyWith({int? id, String? name}) =>
+      RecipeTagNameRow(id: id ?? this.id, name: name ?? this.name);
+  RecipeTagNameRow copyWithCompanion(RecipeTagNamesCompanion data) {
+    return RecipeTagNameRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecipeTagNameRow(')
+          ..write('id: $id, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RecipeTagNameRow &&
+          other.id == this.id &&
+          other.name == this.name);
+}
+
+class RecipeTagNamesCompanion extends UpdateCompanion<RecipeTagNameRow> {
+  final Value<int> id;
+  final Value<String> name;
+  const RecipeTagNamesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+  });
+  RecipeTagNamesCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+  }) : name = Value(name);
+  static Insertable<RecipeTagNameRow> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+    });
+  }
+
+  RecipeTagNamesCompanion copyWith({Value<int>? id, Value<String>? name}) {
+    return RecipeTagNamesCompanion(id: id ?? this.id, name: name ?? this.name);
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecipeTagNamesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $RecipeTagsTable extends RecipeTags
+    with TableInfo<$RecipeTagsTable, RecipeTagRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RecipeTagsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _recipeIdMeta = const VerificationMeta(
+    'recipeId',
+  );
+  @override
+  late final GeneratedColumn<int> recipeId = GeneratedColumn<int>(
+    'recipe_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES recipe (id)',
+    ),
+  );
+  static const VerificationMeta _tagIdMeta = const VerificationMeta('tagId');
+  @override
+  late final GeneratedColumn<int> tagId = GeneratedColumn<int>(
+    'tag_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES recipe_tag_name (id)',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [recipeId, tagId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'recipe_tag';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RecipeTagRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('recipe_id')) {
+      context.handle(
+        _recipeIdMeta,
+        recipeId.isAcceptableOrUnknown(data['recipe_id']!, _recipeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recipeIdMeta);
+    }
+    if (data.containsKey('tag_id')) {
+      context.handle(
+        _tagIdMeta,
+        tagId.isAcceptableOrUnknown(data['tag_id']!, _tagIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tagIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {recipeId, tagId};
+  @override
+  RecipeTagRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RecipeTagRow(
+      recipeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}recipe_id'],
+      )!,
+      tagId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tag_id'],
+      )!,
+    );
+  }
+
+  @override
+  $RecipeTagsTable createAlias(String alias) {
+    return $RecipeTagsTable(attachedDatabase, alias);
+  }
+}
+
+class RecipeTagRow extends DataClass implements Insertable<RecipeTagRow> {
+  final int recipeId;
+  final int tagId;
+  const RecipeTagRow({required this.recipeId, required this.tagId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['recipe_id'] = Variable<int>(recipeId);
+    map['tag_id'] = Variable<int>(tagId);
+    return map;
+  }
+
+  RecipeTagsCompanion toCompanion(bool nullToAbsent) {
+    return RecipeTagsCompanion(recipeId: Value(recipeId), tagId: Value(tagId));
+  }
+
+  factory RecipeTagRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RecipeTagRow(
+      recipeId: serializer.fromJson<int>(json['recipeId']),
+      tagId: serializer.fromJson<int>(json['tagId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'recipeId': serializer.toJson<int>(recipeId),
+      'tagId': serializer.toJson<int>(tagId),
+    };
+  }
+
+  RecipeTagRow copyWith({int? recipeId, int? tagId}) => RecipeTagRow(
+    recipeId: recipeId ?? this.recipeId,
+    tagId: tagId ?? this.tagId,
+  );
+  RecipeTagRow copyWithCompanion(RecipeTagsCompanion data) {
+    return RecipeTagRow(
+      recipeId: data.recipeId.present ? data.recipeId.value : this.recipeId,
+      tagId: data.tagId.present ? data.tagId.value : this.tagId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecipeTagRow(')
+          ..write('recipeId: $recipeId, ')
+          ..write('tagId: $tagId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(recipeId, tagId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RecipeTagRow &&
+          other.recipeId == this.recipeId &&
+          other.tagId == this.tagId);
+}
+
+class RecipeTagsCompanion extends UpdateCompanion<RecipeTagRow> {
+  final Value<int> recipeId;
+  final Value<int> tagId;
+  final Value<int> rowid;
+  const RecipeTagsCompanion({
+    this.recipeId = const Value.absent(),
+    this.tagId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RecipeTagsCompanion.insert({
+    required int recipeId,
+    required int tagId,
+    this.rowid = const Value.absent(),
+  }) : recipeId = Value(recipeId),
+       tagId = Value(tagId);
+  static Insertable<RecipeTagRow> custom({
+    Expression<int>? recipeId,
+    Expression<int>? tagId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (recipeId != null) 'recipe_id': recipeId,
+      if (tagId != null) 'tag_id': tagId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RecipeTagsCompanion copyWith({
+    Value<int>? recipeId,
+    Value<int>? tagId,
+    Value<int>? rowid,
+  }) {
+    return RecipeTagsCompanion(
+      recipeId: recipeId ?? this.recipeId,
+      tagId: tagId ?? this.tagId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (recipeId.present) {
+      map['recipe_id'] = Variable<int>(recipeId.value);
+    }
+    if (tagId.present) {
+      map['tag_id'] = Variable<int>(tagId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecipeTagsCompanion(')
+          ..write('recipeId: $recipeId, ')
+          ..write('tagId: $tagId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   late final $IngredientsTable ingredients = $IngredientsTable(this);
@@ -4116,6 +4576,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $BakeChainsTable bakeChains = $BakeChainsTable(this);
   late final $IdeasTable ideas = $IdeasTable(this);
   late final $IdeaTagsTable ideaTags = $IdeaTagsTable(this);
+  late final $RecipeTagNamesTable recipeTagNames = $RecipeTagNamesTable(this);
+  late final $RecipeTagsTable recipeTags = $RecipeTagsTable(this);
   late final Index idxRecipeParent = Index(
     'idx_recipe_parent',
     'CREATE INDEX idx_recipe_parent ON recipe (parent_recipe_id)',
@@ -4144,6 +4606,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final VersionDao versionDao = VersionDao(this as AppDatabase);
   late final BakeDao bakeDao = BakeDao(this as AppDatabase);
   late final IdeaDao ideaDao = IdeaDao(this as AppDatabase);
+  late final TagDao tagDao = TagDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4159,6 +4622,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     bakeChains,
     ideas,
     ideaTags,
+    recipeTagNames,
+    recipeTags,
     idxRecipeParent,
     idxVersionRecipeBranch,
     idxLineVersion,
