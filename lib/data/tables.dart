@@ -189,3 +189,31 @@ class BakeChains extends Table {
   @override
   Set<Column> get primaryKey => {bakeId, depth};
 }
+
+/// A dish you want to try some day, before it becomes a recipe. Added in
+/// schema 4.
+@DataClassName('IdeaRow')
+class Ideas extends Table {
+  @override
+  String get tableName => 'idea';
+
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+
+  /// Free text: where you saw it, a link, what to change.
+  TextColumn get notes => text().nullable()();
+  IntColumn get createdAt => integer().named('created_at')();
+}
+
+/// Tags on an idea, e.g. 'Meal' or 'Dessert'. Added in schema 4.
+@DataClassName('IdeaTagRow')
+class IdeaTags extends Table {
+  @override
+  String get tableName => 'idea_tag';
+
+  IntColumn get ideaId => integer().named('idea_id').references(Ideas, #id)();
+  TextColumn get tag => text()();
+
+  @override
+  Set<Column> get primaryKey => {ideaId, tag};
+}

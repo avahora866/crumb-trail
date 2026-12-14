@@ -32,11 +32,14 @@ class _EditorSource {
 /// recipe, where each line or step can be adjusted, set, replaced, removed,
 /// or added to. Saving writes a new version; nothing is mutated.
 class EditorScreen extends ConsumerStatefulWidget {
-  const EditorScreen({super.key, this.recipeId, this.newName});
+  const EditorScreen({super.key, this.recipeId, this.newName, this.fromIdeaId});
 
   /// Null when creating a new master named [newName].
   final int? recipeId;
   final String? newName;
+
+  /// Meal idea the new master starts from; deleted once the master is saved.
+  final int? fromIdeaId;
 
   @override
   ConsumerState<EditorScreen> createState() => _EditorScreenState();
@@ -1043,11 +1046,16 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     final draft = _draft;
     final id = await guarded(context, () async {
       if (widget.recipeId == null) {
-        return _db.recipeDao.createMaster(
-          name: widget.newName ?? 'New recipe',
-          lines: draft.lines,
-          steps: draft.steps,
-        );
+        return _db.transaction(() async {
+          final id = await _db.recipeDao.createMaster(
+            name: widget.newName ?? 'New recipe',
+            lines: draft.lines,
+            steps: draft.steps,
+          );
+          final idea = widget.fromIdeaId;
+          if (idea != null) await _db.ideaDao.deleteIdea(idea);
+          return id;
+        });
       }
       await _db.versionDao.saveEdit(
         branchId: s.view!.branch.id,

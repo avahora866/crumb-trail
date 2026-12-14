@@ -3595,6 +3595,515 @@ class BakeChainsCompanion extends UpdateCompanion<BakeChainRow> {
   }
 }
 
+class $IdeasTable extends Ideas with TableInfo<$IdeasTable, IdeaRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $IdeasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, notes, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'idea';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<IdeaRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  IdeaRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return IdeaRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $IdeasTable createAlias(String alias) {
+    return $IdeasTable(attachedDatabase, alias);
+  }
+}
+
+class IdeaRow extends DataClass implements Insertable<IdeaRow> {
+  final int id;
+  final String name;
+
+  /// Free text: where you saw it, a link, what to change.
+  final String? notes;
+  final int createdAt;
+  const IdeaRow({
+    required this.id,
+    required this.name,
+    this.notes,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['created_at'] = Variable<int>(createdAt);
+    return map;
+  }
+
+  IdeasCompanion toCompanion(bool nullToAbsent) {
+    return IdeasCompanion(
+      id: Value(id),
+      name: Value(name),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory IdeaRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return IdeaRow(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'notes': serializer.toJson<String?>(notes),
+      'createdAt': serializer.toJson<int>(createdAt),
+    };
+  }
+
+  IdeaRow copyWith({
+    int? id,
+    String? name,
+    Value<String?> notes = const Value.absent(),
+    int? createdAt,
+  }) => IdeaRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    notes: notes.present ? notes.value : this.notes,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  IdeaRow copyWithCompanion(IdeasCompanion data) {
+    return IdeaRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('IdeaRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, notes, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is IdeaRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.notes == this.notes &&
+          other.createdAt == this.createdAt);
+}
+
+class IdeasCompanion extends UpdateCompanion<IdeaRow> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<String?> notes;
+  final Value<int> createdAt;
+  const IdeasCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  IdeasCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    this.notes = const Value.absent(),
+    required int createdAt,
+  }) : name = Value(name),
+       createdAt = Value(createdAt);
+  static Insertable<IdeaRow> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<String>? notes,
+    Expression<int>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (notes != null) 'notes': notes,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  IdeasCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<String?>? notes,
+    Value<int>? createdAt,
+  }) {
+    return IdeasCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('IdeasCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $IdeaTagsTable extends IdeaTags
+    with TableInfo<$IdeaTagsTable, IdeaTagRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $IdeaTagsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _ideaIdMeta = const VerificationMeta('ideaId');
+  @override
+  late final GeneratedColumn<int> ideaId = GeneratedColumn<int>(
+    'idea_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES idea (id)',
+    ),
+  );
+  static const VerificationMeta _tagMeta = const VerificationMeta('tag');
+  @override
+  late final GeneratedColumn<String> tag = GeneratedColumn<String>(
+    'tag',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [ideaId, tag];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'idea_tag';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<IdeaTagRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('idea_id')) {
+      context.handle(
+        _ideaIdMeta,
+        ideaId.isAcceptableOrUnknown(data['idea_id']!, _ideaIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ideaIdMeta);
+    }
+    if (data.containsKey('tag')) {
+      context.handle(
+        _tagMeta,
+        tag.isAcceptableOrUnknown(data['tag']!, _tagMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tagMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {ideaId, tag};
+  @override
+  IdeaTagRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return IdeaTagRow(
+      ideaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}idea_id'],
+      )!,
+      tag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tag'],
+      )!,
+    );
+  }
+
+  @override
+  $IdeaTagsTable createAlias(String alias) {
+    return $IdeaTagsTable(attachedDatabase, alias);
+  }
+}
+
+class IdeaTagRow extends DataClass implements Insertable<IdeaTagRow> {
+  final int ideaId;
+  final String tag;
+  const IdeaTagRow({required this.ideaId, required this.tag});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['idea_id'] = Variable<int>(ideaId);
+    map['tag'] = Variable<String>(tag);
+    return map;
+  }
+
+  IdeaTagsCompanion toCompanion(bool nullToAbsent) {
+    return IdeaTagsCompanion(ideaId: Value(ideaId), tag: Value(tag));
+  }
+
+  factory IdeaTagRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return IdeaTagRow(
+      ideaId: serializer.fromJson<int>(json['ideaId']),
+      tag: serializer.fromJson<String>(json['tag']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'ideaId': serializer.toJson<int>(ideaId),
+      'tag': serializer.toJson<String>(tag),
+    };
+  }
+
+  IdeaTagRow copyWith({int? ideaId, String? tag}) =>
+      IdeaTagRow(ideaId: ideaId ?? this.ideaId, tag: tag ?? this.tag);
+  IdeaTagRow copyWithCompanion(IdeaTagsCompanion data) {
+    return IdeaTagRow(
+      ideaId: data.ideaId.present ? data.ideaId.value : this.ideaId,
+      tag: data.tag.present ? data.tag.value : this.tag,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('IdeaTagRow(')
+          ..write('ideaId: $ideaId, ')
+          ..write('tag: $tag')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(ideaId, tag);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is IdeaTagRow &&
+          other.ideaId == this.ideaId &&
+          other.tag == this.tag);
+}
+
+class IdeaTagsCompanion extends UpdateCompanion<IdeaTagRow> {
+  final Value<int> ideaId;
+  final Value<String> tag;
+  final Value<int> rowid;
+  const IdeaTagsCompanion({
+    this.ideaId = const Value.absent(),
+    this.tag = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  IdeaTagsCompanion.insert({
+    required int ideaId,
+    required String tag,
+    this.rowid = const Value.absent(),
+  }) : ideaId = Value(ideaId),
+       tag = Value(tag);
+  static Insertable<IdeaTagRow> custom({
+    Expression<int>? ideaId,
+    Expression<String>? tag,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (ideaId != null) 'idea_id': ideaId,
+      if (tag != null) 'tag': tag,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  IdeaTagsCompanion copyWith({
+    Value<int>? ideaId,
+    Value<String>? tag,
+    Value<int>? rowid,
+  }) {
+    return IdeaTagsCompanion(
+      ideaId: ideaId ?? this.ideaId,
+      tag: tag ?? this.tag,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (ideaId.present) {
+      map['idea_id'] = Variable<int>(ideaId.value);
+    }
+    if (tag.present) {
+      map['tag'] = Variable<String>(tag.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('IdeaTagsCompanion(')
+          ..write('ideaId: $ideaId, ')
+          ..write('tag: $tag, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   late final $IngredientsTable ingredients = $IngredientsTable(this);
@@ -3605,6 +4114,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $VersionStepsTable versionSteps = $VersionStepsTable(this);
   late final $BakesTable bakes = $BakesTable(this);
   late final $BakeChainsTable bakeChains = $BakeChainsTable(this);
+  late final $IdeasTable ideas = $IdeasTable(this);
+  late final $IdeaTagsTable ideaTags = $IdeaTagsTable(this);
   late final Index idxRecipeParent = Index(
     'idx_recipe_parent',
     'CREATE INDEX idx_recipe_parent ON recipe (parent_recipe_id)',
@@ -3632,6 +4143,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final RecipeDao recipeDao = RecipeDao(this as AppDatabase);
   late final VersionDao versionDao = VersionDao(this as AppDatabase);
   late final BakeDao bakeDao = BakeDao(this as AppDatabase);
+  late final IdeaDao ideaDao = IdeaDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3645,6 +4157,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     versionSteps,
     bakes,
     bakeChains,
+    ideas,
+    ideaTags,
     idxRecipeParent,
     idxVersionRecipeBranch,
     idxLineVersion,

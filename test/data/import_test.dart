@@ -247,6 +247,8 @@ void main() {
     await fresh.recipeDao.createMaster(name: 'Old');
     await fresh.close();
     final raw = sqlite.sqlite3.open(path);
+    raw.execute('DROP TABLE idea_tag');
+    raw.execute('DROP TABLE idea');
     raw.execute('ALTER TABLE recipe DROP COLUMN description');
     raw.execute('ALTER TABLE recipe DROP COLUMN calories');
     raw.execute('ALTER TABLE recipe DROP COLUMN protein');
@@ -273,6 +275,8 @@ void main() {
     await fresh.recipeDao.createMaster(name: 'Old', description: 'Kept');
     await fresh.close();
     final raw = sqlite.sqlite3.open(path);
+    raw.execute('DROP TABLE idea_tag');
+    raw.execute('DROP TABLE idea');
     raw.execute('ALTER TABLE recipe DROP COLUMN calories');
     raw.execute('ALTER TABLE recipe DROP COLUMN protein');
     raw.execute('PRAGMA user_version = 2');
@@ -284,6 +288,26 @@ void main() {
     await upgraded.recipeDao.setNutrition(r.id, calories: 420, protein: 32.5);
     final after = await upgraded.recipeDao.recipe(r.id);
     expect((after.calories, after.protein), (420, 32.5));
+    await upgraded.close();
+  });
+
+  test('a schema 3 database is upgraded with the idea tables', () async {
+    final dir = await Directory.systemTemp.createTemp('crumb_mig');
+    addTearDown(() => dir.delete(recursive: true));
+    final path = '${dir.path}/old.sqlite';
+    final fresh = AppDatabase(NativeDatabase(File(path)));
+    await fresh.recipeDao.createMaster(name: 'Old');
+    await fresh.close();
+    final raw = sqlite.sqlite3.open(path);
+    raw.execute('DROP TABLE idea_tag');
+    raw.execute('DROP TABLE idea');
+    raw.execute('PRAGMA user_version = 3');
+    raw.close();
+
+    final upgraded = AppDatabase(NativeDatabase(File(path)));
+    expect((await upgraded.recipeDao.allRecipes()).single.name, 'Old');
+    final id = await upgraded.ideaDao.addIdea(name: 'Ramen', tags: ['Meal']);
+    expect((await upgraded.ideaDao.idea(id)).tags, ['Meal']);
     await upgraded.close();
   });
 

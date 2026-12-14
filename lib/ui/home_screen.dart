@@ -20,6 +20,11 @@ class HomeScreen extends ConsumerWidget {
         title: const Text('Crumb Trail'),
         actions: [
           IconButton(
+            tooltip: 'Meal ideas',
+            icon: const Icon(Icons.lightbulb_outline),
+            onPressed: () => context.push('/ideas'),
+          ),
+          IconButton(
             tooltip: 'Paste recipe',
             icon: const Icon(Icons.content_paste),
             onPressed: () => context.push('/import'),

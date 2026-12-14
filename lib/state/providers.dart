@@ -290,3 +290,27 @@ final compareItemProvider = FutureProvider.family<CompareItem, String>((
   }
   throw ArgumentError('Unknown comparison item "$spec"');
 });
+
+// ------------------------------------------------------------------ ideas
+
+/// Tag the ideas list is filtered by; null = all ideas.
+class IdeaTagFilter extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void select(String? tag) => state = tag;
+}
+
+final ideaTagFilterProvider = NotifierProvider<IdeaTagFilter, String?>(
+  IdeaTagFilter.new,
+);
+
+final ideasProvider = FutureProvider(
+  (ref) =>
+      watchDb(ref).ideaDao.listIdeas(tag: ref.watch(ideaTagFilterProvider)),
+);
+
+/// Tags in use plus the defaults ('Meal', 'Dessert').
+final ideaTagsProvider = FutureProvider(
+  (ref) => watchDb(ref).ideaDao.allTags(),
+);

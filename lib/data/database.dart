@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import 'daos/bake_dao.dart';
+import 'daos/idea_dao.dart';
 import 'daos/recipe_dao.dart';
 import 'daos/version_dao.dart';
 import 'tables.dart';
@@ -19,8 +20,10 @@ part 'database.g.dart';
     VersionSteps,
     Bakes,
     BakeChains,
+    Ideas,
+    IdeaTags,
   ],
-  daos: [RecipeDao, VersionDao, BakeDao],
+  daos: [RecipeDao, VersionDao, BakeDao, IdeaDao],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e, {int Function()? clock})
@@ -28,7 +31,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Bumped with every migration; also written to SQLite's user_version, which
   /// backup import checks before replacing the database.
-  static const currentSchemaVersion = 3;
+  static const currentSchemaVersion = 4;
 
   final int Function() _clock;
 
@@ -48,6 +51,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 3) {
         await m.addColumn(recipes, recipes.calories);
         await m.addColumn(recipes, recipes.protein);
+      }
+      if (from < 4) {
+        await m.createTable(ideas);
+        await m.createTable(ideaTags);
       }
     },
     beforeOpen: (details) async {
