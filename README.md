@@ -54,6 +54,12 @@ on the phone: there is no account and no server.
   one serving: recipe menu → **Edit calories & protein**. They show on the home card,
   under the description, and on the first page of cooking mode. Leave a field empty to
   clear it. Variations have their own values.
+- **Meal ideas.** Keep a list of dishes you want to try: the lightbulb on the home
+  screen opens it. Each idea has a name, optional notes (where you saw it, a link) and
+  tags. **Meal** and **Dessert** are always offered, and you can add your own; a tag
+  typed in another case joins the existing one. Tap a tag at the top to filter the
+  list. **Start recipe** opens the editor with the idea's name, and the idea leaves
+  the list once that recipe is saved. Ideas are included in backups.
 - **Paste a recipe.** Paste or share text from another app to create a recipe, or paste a
   new version of an existing one (see below).
 - **Units.** Amounts are stored in grams, millilitres, pieces, teaspoons, tablespoons or
@@ -71,9 +77,9 @@ SQLite through Drift, navigation uses go_router. Backups use `archive`, `file_pi
 | Layer  | Where | What |
 |--------|-------|------|
 | Domain | `lib/domain/` | Pure Dart, no Flutter: `models.dart`, `resolver.dart` (`ChainBuilder`, `Resolver`), `version_diff.dart`, `recipe_parser.dart`, `step_timers.dart`, `import_builder.dart`, `step_text.dart` |
-| Data   | `lib/data/` | Drift tables (the eight tables of the design), DAOs (`RecipeDao`, `VersionDao`, `BakeDao`) and `recipe_import.dart`, which saves a pasted recipe |
+| Data   | `lib/data/` | Drift tables (the eight tables of the design, plus `idea` and `idea_tag`), DAOs (`RecipeDao`, `VersionDao`, `BakeDao`, `IdeaDao`) and `recipe_import.dart`, which saves a pasted recipe |
 | State  | `lib/state/` | Riverpod providers. Each write bumps `dbRevisionProvider`, so read providers refetch. App settings are in `settings.dart`. |
-| UI     | `lib/ui/` | Recipe tree, detail, editor, branches & history, compare, bake log, accept update, paste, settings |
+| UI     | `lib/ui/` | Recipe tree, detail, editor, branches & history, compare, bake log, accept update, paste, meal ideas, settings |
 | Backup | `lib/backup/` | Zip export (`VACUUM INTO` + photos + manifest), validated import |
 
 Android code (`android/`) adds the share-to-app intent (`MainActivity.kt`) and the Auto
@@ -97,7 +103,7 @@ There is nothing to configure for debug builds. The app keeps its database
 
 ```sh
 flutter analyze
-flutter test           # resolver, parser, DAO, import, backup, settings and UI flow tests
+flutter test           # resolver, parser, DAO, import, backup, settings, ideas and UI flow tests
 ```
 
 Widget tests run headless. Set `SCREENSHOT_DIR` to a folder to have `app_flow_test.dart`
@@ -150,7 +156,7 @@ by the Play Store.
   `shadowedAdd` warning. Without the warning the overlap would go unnoticed.
 - **A new master is created on its first save**, so it never starts with an empty v1.
 - **Settings** (units shown, last export date) live in `settings.json` next to the
-  database, so the schema stays at eight tables and an import doesn't overwrite them.
+  database, so they stay out of the schema and an import doesn't overwrite them.
 - **`sqlite3_flutter_libs` is replaced by `drift_flutter`.** With `sqlite3` 3.x the old
   package is a no-op.
 - **Android Auto Backup** includes only the database and settings (`res/xml/*backup*`).
@@ -185,7 +191,7 @@ version…**). `RecipeParser` (`lib/domain/recipe_parser.dart`) reads it offline
 Everything is shown for review before saving. Pasting into an existing recipe saves the
 next version; on a variation it's saved as overrides of the parent, as percentages or
 fixed amounts. Schema version 2 adds `recipe.description`; version 3 adds `recipe.calories` and
-`recipe.protein`.
+`recipe.protein`; version 4 adds the `idea` and `idea_tag` tables.
 
 ## Known limitations
 

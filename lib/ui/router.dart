@@ -6,6 +6,7 @@ import 'compare_screen.dart';
 import 'cook_screen.dart';
 import 'editor_screen.dart';
 import 'history_screen.dart';
+import 'ideas_screen.dart';
 import 'import_screen.dart';
 import 'home_screen.dart';
 import 'recipe_detail_screen.dart';
@@ -31,8 +32,21 @@ GoRouter buildRouter() => GoRouter(
     GoRoute(path: '/settings', builder: (c, s) => const SettingsScreen()),
     GoRoute(
       path: '/new',
-      builder: (c, s) =>
-          EditorScreen(newName: s.uri.queryParameters['name'] ?? 'New recipe'),
+      builder: (c, s) => EditorScreen(
+        newName: s.uri.queryParameters['name'] ?? 'New recipe',
+        fromIdeaId: int.tryParse(s.uri.queryParameters['idea'] ?? ''),
+      ),
+    ),
+    GoRoute(
+      path: '/ideas',
+      builder: (c, s) => const IdeasScreen(),
+      routes: [
+        GoRoute(path: 'new', builder: (c, s) => const IdeaEditScreen()),
+        GoRoute(
+          path: ':id',
+          builder: (c, s) => IdeaEditScreen(ideaId: _id(s)),
+        ),
+      ],
     ),
     GoRoute(
       path: '/recipe/:id',
