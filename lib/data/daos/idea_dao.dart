@@ -64,12 +64,14 @@ class IdeaDao extends DatabaseAccessor<AppDatabase> with _$IdeaDaoMixin {
   Future<int> addIdea({
     required String name,
     String? notes,
+    String? link,
     List<String> tags = const [],
   }) => transaction(() async {
     final id = await into(ideas).insert(
       IdeasCompanion.insert(
         name: _name(name),
         notes: Value(_notes(notes)),
+        link: Value(_link(link)),
         createdAt: attachedDatabase.now(),
       ),
     );
@@ -81,10 +83,15 @@ class IdeaDao extends DatabaseAccessor<AppDatabase> with _$IdeaDaoMixin {
     int id, {
     required String name,
     String? notes,
+    String? link,
     required List<String> tags,
   }) => transaction(() async {
     await (update(ideas)..where((i) => i.id.equals(id))).write(
-      IdeasCompanion(name: Value(_name(name)), notes: Value(_notes(notes))),
+      IdeasCompanion(
+        name: Value(_name(name)),
+        notes: Value(_notes(notes)),
+        link: Value(_link(link)),
+      ),
     );
     await (delete(ideaTags)..where((t) => t.ideaId.equals(id))).go();
     await _writeTags(id, tags);
@@ -138,5 +145,12 @@ class IdeaDao extends DatabaseAccessor<AppDatabase> with _$IdeaDaoMixin {
   static String? _notes(String? notes) {
     final n = notes?.trim();
     return n == null || n.isEmpty ? null : n;
+  }
+
+  /// Trimmed; a bare address like "bbc.co.uk/food" gets "https://".
+  static String? _link(String? link) {
+    final l = link?.trim();
+    if (l == null || l.isEmpty) return null;
+    return RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*:').hasMatch(l) ? l : 'https://$l';
   }
 }

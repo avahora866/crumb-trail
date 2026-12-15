@@ -84,6 +84,18 @@ void main() {
     ]);
   });
 
+  test('links are optional, trimmed and given https', () async {
+    final dao = db.ideaDao;
+    final a = await dao.addIdea(name: 'A', link: ' bbc.co.uk/food/x ');
+    final b = await dao.addIdea(name: 'B', link: 'http://example.com');
+    final c = await dao.addIdea(name: 'C', link: '   ');
+    expect((await dao.idea(a)).row.link, 'https://bbc.co.uk/food/x');
+    expect((await dao.idea(b)).row.link, 'http://example.com');
+    expect((await dao.idea(c)).row.link, isNull);
+    await dao.updateIdea(a, name: 'A', link: '', tags: []);
+    expect((await dao.idea(a)).row.link, isNull);
+  });
+
   test('an idea needs a name', () async {
     expect(() => db.ideaDao.addIdea(name: '  '), throwsStateError);
   });

@@ -203,8 +203,11 @@ class Ideas extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text()();
 
-  /// Free text: where you saw it, a link, what to change.
+  /// Free text: where you saw it, what to change.
   TextColumn get notes => text().nullable()();
+
+  /// Web address of the recipe or video. Added in schema 6.
+  TextColumn get link => text().nullable()();
   IntColumn get createdAt => integer().named('created_at')();
 }
 

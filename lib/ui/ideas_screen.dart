@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/daos/idea_dao.dart';
 import '../data/database.dart';
@@ -84,6 +85,7 @@ class _IdeaCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final notes = idea.row.notes;
+    final link = idea.row.link;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       clipBehavior: Clip.antiAlias,
@@ -107,6 +109,10 @@ class _IdeaCard extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium,
                       ),
+                    ],
+                    if (link != null) ...[
+                      const SizedBox(height: 4),
+                      IdeaLink(link),
                     ],
                     if (idea.tags.isNotEmpty) ...[
                       const SizedBox(height: 8),
@@ -150,6 +156,56 @@ class _IdeaCard extends ConsumerWidget {
   }
 }
 
+/// An idea's web address: tap to open it in the browser.
+class IdeaLink extends StatelessWidget {
+  const IdeaLink(this.link, {super.key});
+  final String link;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.primary;
+    final uri = Uri.tryParse(link);
+    return InkWell(
+      onTap: () => _open(context, uri),
+      borderRadius: BorderRadius.circular(4),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Icon(Icons.link, size: 18, color: color),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                uri?.host.isNotEmpty == true
+                    ? uri!.host.replaceFirst(RegExp(r'^www\.'), '')
+                    : link,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: color,
+                  decoration: TextDecoration.underline,
+                  decorationColor: color,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static Future<void> _open(BuildContext context, Uri? uri) async {
+    final ok =
+        uri != null &&
+        await launchUrl(
+          uri,
+          mode: LaunchMode.externalApplication,
+        ).catchError((_) => false);
+    if (!ok && context.mounted) showMessage(context, "Couldn't open the link");
+  }
+}
+
 /// Opens the editor for a new recipe named after [idea]. The idea is
 /// removed from the list once the recipe is saved.
 void startRecipeFromIdea(BuildContext context, IdeaRow idea) => context.push(
@@ -171,6 +227,7 @@ class IdeaEditScreen extends ConsumerStatefulWidget {
 class _IdeaEditScreenState extends ConsumerState<IdeaEditScreen> {
   final _name = TextEditingController();
   final _notes = TextEditingController();
+  final _link = TextEditingController();
   final _tags = <String>{};
 
   /// Tags typed here that no idea uses yet.
@@ -195,6 +252,7 @@ class _IdeaEditScreenState extends ConsumerState<IdeaEditScreen> {
         _row = e.row;
         _name.text = e.row.name;
         _notes.text = e.row.notes ?? '';
+        _link.text = e.row.link ?? '';
         _tags.addAll(e.tags);
         _loading = false;
       });
@@ -205,6 +263,7 @@ class _IdeaEditScreenState extends ConsumerState<IdeaEditScreen> {
   void dispose() {
     _name.dispose();
     _notes.dispose();
+    _link.dispose();
     super.dispose();
   }
 
@@ -242,13 +301,24 @@ class _IdeaEditScreenState extends ConsumerState<IdeaEditScreen> {
                 ),
                 const SizedBox(height: 16),
                 TextField(
+                  controller: _link,
+                  keyboardType: TextInputType.url,
+                  autocorrect: false,
+                  decoration: const InputDecoration(
+                    labelText: 'Link (optional)',
+                    hintText: 'https://…',
+                    prefixIcon: Icon(Icons.link),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
                   controller: _notes,
                   minLines: 3,
                   maxLines: 8,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(
                     labelText: 'Notes (optional)',
-                    hintText: 'Where you saw it, a link, what to change',
+                    hintText: 'Where you saw it, what to change',
                     alignLabelWithHint: true,
                   ),
                 ),
@@ -310,12 +380,18 @@ class _IdeaEditScreenState extends ConsumerState<IdeaEditScreen> {
     final id = widget.ideaId;
     final ok = await guarded(context, () async {
       if (id == null) {
-        await dao.addIdea(name: name, notes: _notes.text, tags: [..._tags]);
+        await dao.addIdea(
+          name: name,
+          notes: _notes.text,
+          link: _link.text,
+          tags: [..._tags],
+        );
       } else {
         await dao.updateIdea(
           id,
           name: name,
           notes: _notes.text,
+          link: _link.text,
           tags: [..._tags],
         );
       }

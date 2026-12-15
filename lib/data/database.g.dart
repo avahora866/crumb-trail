@@ -3682,6 +3682,15 @@ class $IdeasTable extends Ideas with TableInfo<$IdeasTable, IdeaRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _linkMeta = const VerificationMeta('link');
+  @override
+  late final GeneratedColumn<String> link = GeneratedColumn<String>(
+    'link',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -3694,7 +3703,7 @@ class $IdeasTable extends Ideas with TableInfo<$IdeasTable, IdeaRow> {
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, name, notes, createdAt];
+  List<GeneratedColumn> get $columns => [id, name, notes, link, createdAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3722,6 +3731,12 @@ class $IdeasTable extends Ideas with TableInfo<$IdeasTable, IdeaRow> {
       context.handle(
         _notesMeta,
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('link')) {
+      context.handle(
+        _linkMeta,
+        link.isAcceptableOrUnknown(data['link']!, _linkMeta),
       );
     }
     if (data.containsKey('created_at')) {
@@ -3753,6 +3768,10 @@ class $IdeasTable extends Ideas with TableInfo<$IdeasTable, IdeaRow> {
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       ),
+      link: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}link'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
@@ -3770,13 +3789,17 @@ class IdeaRow extends DataClass implements Insertable<IdeaRow> {
   final int id;
   final String name;
 
-  /// Free text: where you saw it, a link, what to change.
+  /// Free text: where you saw it, what to change.
   final String? notes;
+
+  /// Web address of the recipe or video. Added in schema 6.
+  final String? link;
   final int createdAt;
   const IdeaRow({
     required this.id,
     required this.name,
     this.notes,
+    this.link,
     required this.createdAt,
   });
   @override
@@ -3786,6 +3809,9 @@ class IdeaRow extends DataClass implements Insertable<IdeaRow> {
     map['name'] = Variable<String>(name);
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
+    }
+    if (!nullToAbsent || link != null) {
+      map['link'] = Variable<String>(link);
     }
     map['created_at'] = Variable<int>(createdAt);
     return map;
@@ -3798,6 +3824,7 @@ class IdeaRow extends DataClass implements Insertable<IdeaRow> {
       notes: notes == null && nullToAbsent
           ? const Value.absent()
           : Value(notes),
+      link: link == null && nullToAbsent ? const Value.absent() : Value(link),
       createdAt: Value(createdAt),
     );
   }
@@ -3811,6 +3838,7 @@ class IdeaRow extends DataClass implements Insertable<IdeaRow> {
       id: serializer.fromJson<int>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       notes: serializer.fromJson<String?>(json['notes']),
+      link: serializer.fromJson<String?>(json['link']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
     );
   }
@@ -3821,6 +3849,7 @@ class IdeaRow extends DataClass implements Insertable<IdeaRow> {
       'id': serializer.toJson<int>(id),
       'name': serializer.toJson<String>(name),
       'notes': serializer.toJson<String?>(notes),
+      'link': serializer.toJson<String?>(link),
       'createdAt': serializer.toJson<int>(createdAt),
     };
   }
@@ -3829,11 +3858,13 @@ class IdeaRow extends DataClass implements Insertable<IdeaRow> {
     int? id,
     String? name,
     Value<String?> notes = const Value.absent(),
+    Value<String?> link = const Value.absent(),
     int? createdAt,
   }) => IdeaRow(
     id: id ?? this.id,
     name: name ?? this.name,
     notes: notes.present ? notes.value : this.notes,
+    link: link.present ? link.value : this.link,
     createdAt: createdAt ?? this.createdAt,
   );
   IdeaRow copyWithCompanion(IdeasCompanion data) {
@@ -3841,6 +3872,7 @@ class IdeaRow extends DataClass implements Insertable<IdeaRow> {
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       notes: data.notes.present ? data.notes.value : this.notes,
+      link: data.link.present ? data.link.value : this.link,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -3851,13 +3883,14 @@ class IdeaRow extends DataClass implements Insertable<IdeaRow> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('notes: $notes, ')
+          ..write('link: $link, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, notes, createdAt);
+  int get hashCode => Object.hash(id, name, notes, link, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3865,6 +3898,7 @@ class IdeaRow extends DataClass implements Insertable<IdeaRow> {
           other.id == this.id &&
           other.name == this.name &&
           other.notes == this.notes &&
+          other.link == this.link &&
           other.createdAt == this.createdAt);
 }
 
@@ -3872,17 +3906,20 @@ class IdeasCompanion extends UpdateCompanion<IdeaRow> {
   final Value<int> id;
   final Value<String> name;
   final Value<String?> notes;
+  final Value<String?> link;
   final Value<int> createdAt;
   const IdeasCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.notes = const Value.absent(),
+    this.link = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   IdeasCompanion.insert({
     this.id = const Value.absent(),
     required String name,
     this.notes = const Value.absent(),
+    this.link = const Value.absent(),
     required int createdAt,
   }) : name = Value(name),
        createdAt = Value(createdAt);
@@ -3890,12 +3927,14 @@ class IdeasCompanion extends UpdateCompanion<IdeaRow> {
     Expression<int>? id,
     Expression<String>? name,
     Expression<String>? notes,
+    Expression<String>? link,
     Expression<int>? createdAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (notes != null) 'notes': notes,
+      if (link != null) 'link': link,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -3904,12 +3943,14 @@ class IdeasCompanion extends UpdateCompanion<IdeaRow> {
     Value<int>? id,
     Value<String>? name,
     Value<String?>? notes,
+    Value<String?>? link,
     Value<int>? createdAt,
   }) {
     return IdeasCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       notes: notes ?? this.notes,
+      link: link ?? this.link,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -3926,6 +3967,9 @@ class IdeasCompanion extends UpdateCompanion<IdeaRow> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (link.present) {
+      map['link'] = Variable<String>(link.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
@@ -3938,6 +3982,7 @@ class IdeasCompanion extends UpdateCompanion<IdeaRow> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('notes: $notes, ')
+          ..write('link: $link, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
