@@ -331,6 +331,7 @@ void main() {
     raw.execute('DROP TABLE recipe_tag');
     raw.execute('DROP TABLE recipe_tag_name');
     raw.execute('ALTER TABLE recipe DROP COLUMN category');
+    raw.execute('ALTER TABLE idea DROP COLUMN link');
     raw.execute('PRAGMA user_version = 4');
     raw.close();
 
@@ -342,6 +343,31 @@ void main() {
     expect(await upgraded.tagDao.tagNamesByRecipe(), {
       old.id: ['Coffee'],
     });
+    await upgraded.close();
+  });
+
+  test('a schema 5 database is upgraded with idea links', () async {
+    final dir = await Directory.systemTemp.createTemp('crumb_mig');
+    addTearDown(() => dir.delete(recursive: true));
+    final path = '${dir.path}/old.sqlite';
+    final fresh = AppDatabase(NativeDatabase(File(path)));
+    final id = await fresh.ideaDao.addIdea(name: 'Ramen', notes: 'Kept');
+    await fresh.close();
+    final raw = sqlite.sqlite3.open(path);
+    raw.execute('ALTER TABLE idea DROP COLUMN link');
+    raw.execute('PRAGMA user_version = 5');
+    raw.close();
+
+    final upgraded = AppDatabase(NativeDatabase(File(path)));
+    final old = (await upgraded.ideaDao.idea(id)).row;
+    expect((old.notes, old.link), ('Kept', null));
+    await upgraded.ideaDao.updateIdea(
+      id,
+      name: 'Ramen',
+      link: 'https://example.com',
+      tags: [],
+    );
+    expect((await upgraded.ideaDao.idea(id)).row.link, 'https://example.com');
     await upgraded.close();
   });
 

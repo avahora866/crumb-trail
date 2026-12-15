@@ -63,8 +63,8 @@ on the phone: there is no account and no server.
   tags shows under both, then *Uncategorised* / *Untagged*) and remembers your choice.
   Recipe tags are separate from meal idea tags.
 - **Meal ideas.** Keep a list of dishes you want to try: the lightbulb on the home
-  screen opens it. Each idea has a name, optional notes (where you saw it, a link) and
-  tags. **Meal**, **Dessert**, **Meal prep breakfast** and **Meal prep lunch** are always
+  screen opens it. Each idea has a name, an optional link (tap it on the card
+  to open it in the browser), optional notes (where you saw it, what to change) and tags. **Meal**, **Dessert**, **Meal prep breakfast** and **Meal prep lunch** are always
   offered, and you can add your own; a tag typed in another case joins the existing one.
   Tap a tag at the top to filter the list. **Start recipe** opens the editor with the
   idea's name, and the idea leaves the list once that recipe is saved. Ideas are
@@ -201,7 +201,7 @@ Everything is shown for review before saving. Pasting into an existing recipe sa
 next version; on a variation it's saved as overrides of the parent, as percentages or
 fixed amounts. Schema version 2 adds `recipe.description`; version 3 adds `recipe.calories` and
 `recipe.protein`; version 4 adds the `idea` and `idea_tag` tables; version 5 adds
-`recipe.category` and the `recipe_tag_name` and `recipe_tag` tables.
+`recipe.category` and the `recipe_tag_name` and `recipe_tag` tables; version 6 adds `idea.link`.
 
 ## Known limitations
 

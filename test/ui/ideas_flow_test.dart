@@ -76,6 +76,10 @@ void main() {
       find.widgetWithText(TextField, 'Notes (optional)'),
       'From the Sunday market',
     );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Link (optional)'),
+      'www.example.com/basque',
+    );
     await tester.tap(find.widgetWithText(FilterChip, 'Dessert'));
     await tester.tap(find.text('New tag'));
     await settle();
@@ -90,6 +94,7 @@ void main() {
     await settle();
     expect(find.text('Basque cheesecake'), findsOneWidget);
     expect(find.text('From the Sunday market'), findsOneWidget);
+    expect(find.text('example.com'), findsOneWidget);
 
     // Filter by tag.
     await tester.tap(find.widgetWithText(ChoiceChip, 'Dessert'));
@@ -131,6 +136,7 @@ void main() {
     final ideas = await tester.runAsync(() => db.ideaDao.listIdeas());
     expect([for (final i in ideas!) i.row.name], ['Basque cheesecake']);
     expect(ideas.single.tags, ['Dessert', 'Weekend']);
+    expect(ideas.single.row.link, 'https://www.example.com/basque');
     final recipes = await tester.runAsync(() => db.recipeDao.allRecipes());
     expect(recipes!.single.name, 'Miso-glazed salmon');
   });
