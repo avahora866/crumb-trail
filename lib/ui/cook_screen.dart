@@ -71,6 +71,32 @@ class _CookScreenState extends ConsumerState<CookScreen> {
     setState(() => _timers.add(timer));
     _tick ??= Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
     _alerts.requestPermission().then((_) => _scheduleAlert(timer));
+    _startClockTimer(timer);
+  }
+
+  /// The same timer in the phone's Clock app, so it is on the phone's own
+  /// timer list and lock screen too.
+  Future<void> _startClockTimer(_RunningTimer t) async {
+    final name = ref
+        .read(recipeViewProvider(widget.recipeId))
+        .value
+        ?.recipe
+        .name;
+    final ok = await _alerts.startClockTimer(
+      t.length,
+      ['Step ${t.step}', ?name].join(' · '),
+    );
+    if (ok) t.inClock = true;
+  }
+
+  /// Android does not let other apps pause or stop a Clock timer.
+  void _clockNote(_RunningTimer t, String verb) {
+    if (!t.inClock || !mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text('$verb the step ${t.step} timer in Clock too')),
+      );
   }
 
   /// A system notification for when [t] ends, so it is heard with the app
@@ -139,12 +165,14 @@ class _CookScreenState extends ConsumerState<CookScreen> {
       _scheduleAlert(t);
     } else {
       _alerts.cancel(t.id);
+      _clockNote(t, 'Pause');
     }
   }
 
   void _remove(_RunningTimer t) {
     _alerts.cancel(t.id);
     setState(() => _timers.remove(t));
+    if (t.remaining(DateTime.now()) > Duration.zero) _clockNote(t, 'Stop');
   }
 
   Future<bool> _confirmLeave() async {
@@ -530,6 +558,9 @@ class _RunningTimer {
   DateTime end;
   Duration? pausedLeft;
   bool announced = false;
+
+  /// Whether the phone's Clock app is running a copy of it.
+  bool inClock = false;
 
   Duration remaining(DateTime now) => pausedLeft ?? end.difference(now);
 }

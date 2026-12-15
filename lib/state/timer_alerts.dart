@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -15,6 +16,10 @@ abstract class TimerAlerts {
 
   /// Cancels notification [id], scheduled or already showing.
   Future<void> cancel(int id);
+
+  /// Starts a timer of [length] in the phone's Clock app, named [label],
+  /// without leaving this app. Returns false if no Clock app took it.
+  Future<bool> startClockTimer(Duration length, String label);
 }
 
 final timerAlertsProvider = Provider<TimerAlerts>(
@@ -31,9 +36,12 @@ class NoTimerAlerts implements TimerAlerts {
   Future<void> schedule(int id, DateTime at, String title, String body) async {}
   @override
   Future<void> cancel(int id) async {}
+  @override
+  Future<bool> startClockTimer(Duration length, String label) async => false;
 }
 
 class LocalTimerAlerts implements TimerAlerts {
+  static const _clock = MethodChannel('crumb_trail/clock');
   final _plugin = FlutterLocalNotificationsPlugin();
   Future<bool>? _ready;
   bool _asked = false;
@@ -106,6 +114,20 @@ class LocalTimerAlerts implements TimerAlerts {
       await _plugin.cancel(id: id);
     } catch (e) {
       debugPrint('Could not cancel timer notification: $e');
+    }
+  }
+
+  @override
+  Future<bool> startClockTimer(Duration length, String label) async {
+    try {
+      return await _clock.invokeMethod<bool>('setTimer', {
+            'seconds': length.inSeconds,
+            'message': label,
+          }) ??
+          false;
+    } catch (e) {
+      debugPrint('Could not start Clock timer: $e');
+      return false;
     }
   }
 }

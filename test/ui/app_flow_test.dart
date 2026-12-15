@@ -76,6 +76,7 @@ VersionLine base(
 class _FakeAlerts implements TimerAlerts {
   final scheduled = <int, (DateTime, String, String)>{};
   final cancelled = <int>[];
+  final clockTimers = <(Duration, String)>[];
   var permissionAsked = false;
 
   @override
@@ -85,6 +86,11 @@ class _FakeAlerts implements TimerAlerts {
       scheduled[id] = (at, title, body);
   @override
   Future<void> cancel(int id) async => cancelled.add(id);
+  @override
+  Future<bool> startClockTimer(Duration length, String label) async {
+    clockTimers.add((length, label));
+    return true;
+  }
 }
 
 void main() {
@@ -313,14 +319,23 @@ void main() {
       inInclusiveRange(23 * 60, 25 * 60),
     );
     final alertId = alerts.scheduled.keys.single;
+    // The phone's Clock app gets the same timer.
+    expect(alerts.clockTimers, hasLength(1));
+    final (clockLength, clockLabel) = alerts.clockTimers.single;
+    expect(clockLength, const Duration(minutes: 25));
+    expect(clockLabel, startsWith('Step 4'));
     // Pausing cancels it; resuming schedules it again.
     await tester.tap(find.byTooltip('Pause'));
     await settle();
     expect(alerts.cancelled, [alertId]);
+    expect(find.text('Pause the step 4 timer in Clock too'), findsOneWidget);
     alerts.scheduled.clear();
     await tester.tap(find.byTooltip('Resume'));
     await settle();
     expect(alerts.scheduled.keys, [alertId]);
+    // Let the Clock reminder go before tapping the bottom bar.
+    await tester.pump(const Duration(seconds: 5));
+    await settle();
     await _shot(tester, '2b-cook-step');
     await tester.tap(find.text('Finish'));
     await settle();
