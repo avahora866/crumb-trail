@@ -5,7 +5,12 @@ import '../database.dart';
 part 'idea_dao.g.dart';
 
 /// Tags offered on a new idea even before any idea uses them.
-const defaultIdeaTags = ['Meal', 'Dessert'];
+const defaultIdeaTags = [
+  'Meal',
+  'Dessert',
+  'Meal prep breakfast',
+  'Meal prep lunch',
+];
 
 /// An idea with its tags, sorted by name.
 class IdeaEntry {

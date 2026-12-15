@@ -46,14 +46,25 @@ void main() {
 
   test('tags are trimmed and merged without case', () async {
     final dao = db.ideaDao;
-    expect(await dao.allTags(), ['Dessert', 'Meal']);
+    expect(await dao.allTags(), [
+      'Dessert',
+      'Meal',
+      'Meal prep breakfast',
+      'Meal prep lunch',
+    ]);
     final id = await dao.addIdea(
       name: 'Brownie',
       tags: ['dessert', ' DESSERT', '', '  Quick   bake '],
     );
     expect((await dao.idea(id)).tags, ['Dessert', 'Quick bake']);
     await dao.addIdea(name: 'Cookie', tags: ['quick bake']);
-    expect(await dao.allTags(), ['Dessert', 'Meal', 'Quick bake']);
+    expect(await dao.allTags(), [
+      'Dessert',
+      'Meal',
+      'Meal prep breakfast',
+      'Meal prep lunch',
+      'Quick bake',
+    ]);
   });
 
   test('update replaces name, notes and tags; delete removes them', () async {
@@ -65,7 +76,12 @@ void main() {
     expect(e.tags, ['Soup']);
     await dao.deleteIdea(id);
     expect(await dao.listIdeas(), isEmpty);
-    expect(await dao.allTags(), ['Dessert', 'Meal']);
+    expect(await dao.allTags(), [
+      'Dessert',
+      'Meal',
+      'Meal prep breakfast',
+      'Meal prep lunch',
+    ]);
   });
 
   test('an idea needs a name', () async {
