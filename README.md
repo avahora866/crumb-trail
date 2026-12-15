@@ -56,10 +56,11 @@ on the phone: there is no account and no server.
   clear it. Variations have their own values.
 - **Meal ideas.** Keep a list of dishes you want to try: the lightbulb on the home
   screen opens it. Each idea has a name, optional notes (where you saw it, a link) and
-  tags. **Meal** and **Dessert** are always offered, and you can add your own; a tag
-  typed in another case joins the existing one. Tap a tag at the top to filter the
-  list. **Start recipe** opens the editor with the idea's name, and the idea leaves
-  the list once that recipe is saved. Ideas are included in backups.
+  tags. **Meal**, **Dessert**, **Meal prep breakfast** and **Meal prep lunch** are always
+  offered, and you can add your own; a tag typed in another case joins the existing one.
+  Tap a tag at the top to filter the list. **Start recipe** opens the editor with the
+  idea's name, and the idea leaves the list once that recipe is saved. Ideas are
+  included in backups.
 - **Paste a recipe.** Paste or share text from another app to create a recipe, or paste a
   new version of an existing one (see below).
 - **Units.** Amounts are stored in grams, millilitres, pieces, teaspoons, tablespoons or

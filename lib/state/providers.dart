@@ -310,7 +310,8 @@ final ideasProvider = FutureProvider(
       watchDb(ref).ideaDao.listIdeas(tag: ref.watch(ideaTagFilterProvider)),
 );
 
-/// Tags in use plus the defaults ('Meal', 'Dessert').
+/// Tags in use plus the defaults ('Meal', 'Dessert', 'Meal prep breakfast',
+/// 'Meal prep lunch').
 final ideaTagsProvider = FutureProvider(
   (ref) => watchDb(ref).ideaDao.allTags(),
 );
