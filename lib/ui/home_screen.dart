@@ -3,10 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/daos/recipe_dao.dart';
+import '../domain/category.dart';
 import '../state/providers.dart';
+import '../state/recipe_groups.dart';
+import '../state/settings.dart';
 import 'widgets.dart';
 
-/// Recipe tree: masters as top-level cards, variations nested under them.
+/// Recipe tree: masters as top-level cards, variations nested under them,
+/// grouped by category or by tag.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -75,6 +79,10 @@ class HomeScreen extends ConsumerWidget {
           }
           final overdue =
               settings != null && settings.exportOverdue(DateTime.now());
+          final grouping = settings?.homeGrouping ?? HomeGrouping.category;
+          final groups = grouping == HomeGrouping.category
+              ? groupByCategory(nodes)
+              : groupByTag(nodes);
           return ListView(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
             children: [
@@ -96,7 +104,39 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
-              for (final n in nodes) _MasterCard(node: n),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: SegmentedButton<HomeGrouping>(
+                  segments: const [
+                    ButtonSegment(
+                      value: HomeGrouping.category,
+                      label: Text('Category'),
+                      icon: Icon(Icons.category_outlined),
+                    ),
+                    ButtonSegment(
+                      value: HomeGrouping.tag,
+                      label: Text('Tag'),
+                      icon: Icon(Icons.sell_outlined),
+                    ),
+                  ],
+                  selected: {grouping},
+                  onSelectionChanged: (s) => ref
+                      .read(settingsProvider.notifier)
+                      .change((x) => x.copyWith(homeGrouping: s.single)),
+                ),
+              ),
+              for (final g in groups) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+                  child: Text(
+                    g.title,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ),
+                for (final n in g.nodes) _MasterCard(node: n),
+              ],
             ],
           );
         },
@@ -151,6 +191,9 @@ class _NodeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final category = isMaster
+        ? RecipeCategory.fromKey(node.recipe.category)
+        : null;
     return InkWell(
       onTap: () => context.push('/recipe/${node.recipe.id}'),
       child: Padding(
@@ -204,6 +247,8 @@ class _NodeTile extends StatelessWidget {
                         ),
                       if (node.behindLabel != null)
                         Badge2(node.behindLabel!, warning: true),
+                      if (category != null) Badge2(category.label),
+                      for (final t in node.tags) Badge2('#$t'),
                     ],
                   ),
                 ],

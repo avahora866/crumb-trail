@@ -247,6 +247,9 @@ void main() {
     await fresh.recipeDao.createMaster(name: 'Old');
     await fresh.close();
     final raw = sqlite.sqlite3.open(path);
+    raw.execute('DROP TABLE recipe_tag');
+    raw.execute('DROP TABLE recipe_tag_name');
+    raw.execute('ALTER TABLE recipe DROP COLUMN category');
     raw.execute('DROP TABLE idea_tag');
     raw.execute('DROP TABLE idea');
     raw.execute('ALTER TABLE recipe DROP COLUMN description');
@@ -275,6 +278,9 @@ void main() {
     await fresh.recipeDao.createMaster(name: 'Old', description: 'Kept');
     await fresh.close();
     final raw = sqlite.sqlite3.open(path);
+    raw.execute('DROP TABLE recipe_tag');
+    raw.execute('DROP TABLE recipe_tag_name');
+    raw.execute('ALTER TABLE recipe DROP COLUMN category');
     raw.execute('DROP TABLE idea_tag');
     raw.execute('DROP TABLE idea');
     raw.execute('ALTER TABLE recipe DROP COLUMN calories');
@@ -299,6 +305,9 @@ void main() {
     await fresh.recipeDao.createMaster(name: 'Old');
     await fresh.close();
     final raw = sqlite.sqlite3.open(path);
+    raw.execute('DROP TABLE recipe_tag');
+    raw.execute('DROP TABLE recipe_tag_name');
+    raw.execute('ALTER TABLE recipe DROP COLUMN category');
     raw.execute('DROP TABLE idea_tag');
     raw.execute('DROP TABLE idea');
     raw.execute('PRAGMA user_version = 3');
@@ -308,6 +317,31 @@ void main() {
     expect((await upgraded.recipeDao.allRecipes()).single.name, 'Old');
     final id = await upgraded.ideaDao.addIdea(name: 'Ramen', tags: ['Meal']);
     expect((await upgraded.ideaDao.idea(id)).tags, ['Meal']);
+    await upgraded.close();
+  });
+
+  test('a schema 4 database is upgraded with categories and tags', () async {
+    final dir = await Directory.systemTemp.createTemp('crumb_mig');
+    addTearDown(() => dir.delete(recursive: true));
+    final path = '${dir.path}/old.sqlite';
+    final fresh = AppDatabase(NativeDatabase(File(path)));
+    await fresh.recipeDao.createMaster(name: 'Old');
+    await fresh.close();
+    final raw = sqlite.sqlite3.open(path);
+    raw.execute('DROP TABLE recipe_tag');
+    raw.execute('DROP TABLE recipe_tag_name');
+    raw.execute('ALTER TABLE recipe DROP COLUMN category');
+    raw.execute('PRAGMA user_version = 4');
+    raw.close();
+
+    final upgraded = AppDatabase(NativeDatabase(File(path)));
+    final old = (await upgraded.recipeDao.allRecipes()).single;
+    expect((old.name, old.category), ('Old', null));
+    final tag = await upgraded.tagDao.addTag('Coffee');
+    await upgraded.tagDao.setLabels(old.id, tagIds: [tag]);
+    expect(await upgraded.tagDao.tagNamesByRecipe(), {
+      old.id: ['Coffee'],
+    });
     await upgraded.close();
   });
 

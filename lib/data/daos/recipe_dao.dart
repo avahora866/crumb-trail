@@ -14,6 +14,9 @@ class RecipeNode {
   final String? behindLabel;
   final List<RecipeNode> children;
 
+  /// The family's tags (set on the master), A–Z. Empty on variations.
+  final List<String> tags;
+
   const RecipeNode({
     required this.recipe,
     required this.depth,
@@ -21,6 +24,7 @@ class RecipeNode {
     required this.lastRating,
     required this.behindLabel,
     required this.children,
+    this.tags = const [],
   });
 }
 
@@ -258,6 +262,8 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
     );
     await (delete(recipeVersions)..where((v) => v.recipeId.equals(id))).go();
     await (delete(branches)..where((b) => b.recipeId.equals(id))).go();
+    final tags = attachedDatabase.recipeTags;
+    await (delete(tags)..where((t) => t.recipeId.equals(id))).go();
     await (delete(recipes)..where((r) => r.id.equals(id))).go();
   });
 
@@ -267,6 +273,7 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
     final versionDao = attachedDatabase.versionDao;
     final bakeDao = attachedDatabase.bakeDao;
     final lastRatings = await bakeDao.lastRatingByRecipe();
+    final tagNames = await attachedDatabase.tagDao.tagNamesByRecipe();
 
     final byParent = <int?, List<RecipeRow>>{};
     for (final r in all) {
@@ -283,6 +290,7 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
         headNumber: head?.number,
         lastRating: lastRatings[r.id],
         behindLabel: behind?.label,
+        tags: tagNames[r.id] ?? const [],
         children: [
           for (final c in byParent[r.id] ?? const <RecipeRow>[])
             await build(c, depth + 1),

@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -50,6 +51,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ],
               ),
+            ),
+            const Divider(),
+            const ListTile(title: Text('Recipes')),
+            ListTile(
+              leading: const Icon(Icons.sell_outlined),
+              title: const Text('Manage tags'),
+              subtitle: const Text(
+                'Coffee, pasta, rice… shown on the home screen',
+              ),
+              onTap: () => context.push('/settings/tags'),
             ),
             const Divider(),
             const ListTile(title: Text('Backup')),

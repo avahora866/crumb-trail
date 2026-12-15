@@ -20,6 +20,20 @@ void main() {
     expect(back.lastExportAt, when);
   });
 
+  test('the home grouping is remembered and defaults to category', () async {
+    final store = SettingsStore(dir);
+    expect((await store.load()).homeGrouping, HomeGrouping.category);
+    await store.save(
+      const AppSettings().copyWith(homeGrouping: HomeGrouping.tag),
+    );
+    final back = await SettingsStore(dir).load();
+    expect(back.homeGrouping, HomeGrouping.tag);
+    expect(back.unitSystem, UnitSystem.metric);
+
+    await store.file.writeAsString('{"homeGrouping": "colour"}');
+    expect((await store.load()).homeGrouping, HomeGrouping.category);
+  });
+
   test('a damaged or unknown settings file falls back to defaults', () async {
     final store = SettingsStore(dir);
     await store.file.writeAsString('{not json');

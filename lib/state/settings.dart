@@ -5,19 +5,31 @@ import 'package:path/path.dart' as p;
 
 enum UnitSystem { metric, imperial }
 
+/// How the home screen groups recipe cards.
+enum HomeGrouping { category, tag }
+
 /// Small app preferences kept in a JSON file next to the database (outside
 /// the recipe schema, so a backup import does not change them).
 class AppSettings {
   final UnitSystem unitSystem;
   final DateTime? lastExportAt;
+  final HomeGrouping homeGrouping;
 
-  const AppSettings({this.unitSystem = UnitSystem.metric, this.lastExportAt});
+  const AppSettings({
+    this.unitSystem = UnitSystem.metric,
+    this.lastExportAt,
+    this.homeGrouping = HomeGrouping.category,
+  });
 
-  AppSettings copyWith({UnitSystem? unitSystem, DateTime? lastExportAt}) =>
-      AppSettings(
-        unitSystem: unitSystem ?? this.unitSystem,
-        lastExportAt: lastExportAt ?? this.lastExportAt,
-      );
+  AppSettings copyWith({
+    UnitSystem? unitSystem,
+    DateTime? lastExportAt,
+    HomeGrouping? homeGrouping,
+  }) => AppSettings(
+    unitSystem: unitSystem ?? this.unitSystem,
+    lastExportAt: lastExportAt ?? this.lastExportAt,
+    homeGrouping: homeGrouping ?? this.homeGrouping,
+  );
 
   /// True when the last export is more than 30 days old (or never happened).
   bool exportOverdue(DateTime now) =>
@@ -25,6 +37,7 @@ class AppSettings {
 
   Map<String, Object?> toJson() => {
     'unitSystem': unitSystem.name,
+    'homeGrouping': homeGrouping.name,
     if (lastExportAt != null)
       'lastExportAt': lastExportAt!.millisecondsSinceEpoch,
   };
@@ -35,6 +48,9 @@ class AppSettings {
     lastExportAt: j['lastExportAt'] is int
         ? DateTime.fromMillisecondsSinceEpoch(j['lastExportAt'] as int)
         : null,
+    homeGrouping:
+        HomeGrouping.values.asNameMap()[j['homeGrouping']] ??
+        HomeGrouping.category,
   );
 }
 

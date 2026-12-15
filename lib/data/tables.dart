@@ -41,6 +41,9 @@ class Recipes extends Table {
 
   /// Protein in grams in one serving. Added in schema 3.
   RealColumn get protein => real().nullable()();
+
+  /// [RecipeCategory] name; set on masters only. Added in schema 5.
+  TextColumn get category => text().nullable()();
 }
 
 /// Named line of versions within one recipe.
@@ -216,4 +219,30 @@ class IdeaTags extends Table {
 
   @override
   Set<Column> get primaryKey => {ideaId, tag};
+}
+
+/// The user's list of recipe tags, e.g. 'Coffee' or 'Pasta'. Separate from
+/// idea tags. Added in schema 5.
+@DataClassName('RecipeTagNameRow')
+class RecipeTagNames extends Table {
+  @override
+  String get tableName => 'recipe_tag_name';
+
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().unique()();
+}
+
+/// Tags on a master recipe; its variations share them. Added in schema 5.
+@DataClassName('RecipeTagRow')
+class RecipeTags extends Table {
+  @override
+  String get tableName => 'recipe_tag';
+
+  IntColumn get recipeId =>
+      integer().named('recipe_id').references(Recipes, #id)();
+  IntColumn get tagId =>
+      integer().named('tag_id').references(RecipeTagNames, #id)();
+
+  @override
+  Set<Column> get primaryKey => {recipeId, tagId};
 }

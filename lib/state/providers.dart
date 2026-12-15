@@ -315,3 +315,10 @@ final ideasProvider = FutureProvider(
 final ideaTagsProvider = FutureProvider(
   (ref) => watchDb(ref).ideaDao.allTags(),
 );
+
+// ------------------------------------------------------------ recipe tags
+
+/// Every recipe tag, A–Z.
+final recipeTagsProvider = FutureProvider(
+  (ref) => watchDb(ref).tagDao.allTags(),
+);
