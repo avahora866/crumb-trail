@@ -44,6 +44,9 @@ class Recipes extends Table {
 
   /// [RecipeCategory] name; set on masters only. Added in schema 5.
   TextColumn get category => text().nullable()();
+
+  /// Starred on the home screen; set on masters only. Added in schema 7.
+  BoolColumn get favourite => boolean().withDefault(const Constant(false))();
 }
 
 /// Named line of versions within one recipe.

@@ -116,6 +116,25 @@ class BakeDao extends DatabaseAccessor<AppDatabase> with _$BakeDaoMixin {
     return out;
   }
 
+  /// Recipe id → time (ms) of its most recent bake.
+  Future<Map<int, int>> lastBakedAtByRecipe() async {
+    final latest = bakes.bakedAt.max();
+    final q =
+        selectOnly(bakes).join([
+            innerJoin(
+              recipeVersions,
+              recipeVersions.id.equalsExp(bakes.leafVersionId),
+              useColumns: false,
+            ),
+          ])
+          ..addColumns([recipeVersions.recipeId, latest])
+          ..groupBy([recipeVersions.recipeId]);
+    return {
+      for (final r in await q.get())
+        r.read(recipeVersions.recipeId)!: r.read(latest)!,
+    };
+  }
+
   Future<void> deleteBake(int id) => transaction(() async {
     await (delete(bakeChains)..where((c) => c.bakeId.equals(id))).go();
     await (delete(bakes)..where((b) => b.id.equals(id))).go();

@@ -1,5 +1,6 @@
 import '../data/daos/recipe_dao.dart';
 import '../domain/category.dart';
+import 'settings.dart';
 
 /// One headed section of the home screen.
 class RecipeGroup {
@@ -40,3 +41,111 @@ List<RecipeGroup> groupByTag(List<RecipeNode> masters) {
     if (untagged.isNotEmpty) RecipeGroup('Untagged', untagged),
   ];
 }
+
+/// Whether [n] itself (not its variations) matches [query]: name,
+/// description, category label or a tag, ignoring case and outer spaces.
+bool nodeMatches(RecipeNode n, String query) {
+  final q = query.trim().toLowerCase();
+  if (q.isEmpty) return true;
+  bool has(String? s) => s != null && s.toLowerCase().contains(q);
+  return has(n.recipe.name) ||
+      has(n.recipe.description) ||
+      has(RecipeCategory.fromKey(n.recipe.category)?.label) ||
+      n.tags.any(has);
+}
+
+bool _anyBelow(RecipeNode n, String query) =>
+    n.children.any((c) => nodeMatches(c, query) || _anyBelow(c, query));
+
+/// Masters that match [query] themselves or through any variation below
+/// them. A blank query keeps them all.
+List<RecipeNode> searchMasters(List<RecipeNode> masters, String query) {
+  if (query.trim().isEmpty) return masters;
+  return [
+    for (final m in masters)
+      if (nodeMatches(m, query) || _anyBelow(m, query)) m,
+  ];
+}
+
+/// Ids of recipes whose variations should be shown because a variation
+/// somewhere below them matches [query]. Empty for a blank query.
+Set<int> autoExpanded(List<RecipeNode> masters, String query) {
+  final out = <int>{};
+  if (query.trim().isEmpty) return out;
+  void visit(RecipeNode n) {
+    if (_anyBelow(n, query)) out.add(n.recipe.id);
+    n.children.forEach(visit);
+  }
+
+  masters.forEach(visit);
+  return out;
+}
+
+int _byName(RecipeNode a, RecipeNode b) =>
+    a.recipe.name.toLowerCase().compareTo(b.recipe.name.toLowerCase());
+
+/// Descending by [key], recipes without a value last, ties by name.
+Comparator<RecipeNode> _descBy(int? Function(RecipeNode) key) => (a, b) {
+  final x = key(a), y = key(b);
+  if (x != y) {
+    if (x == null) return 1;
+    if (y == null) return -1;
+    return y.compareTo(x);
+  }
+  return _byName(a, b);
+};
+
+/// A sorted copy of [list].
+List<RecipeNode> sortMasters(List<RecipeNode> list, HomeSort sort) =>
+    List.of(list)..sort(switch (sort) {
+      HomeSort.az => _byName,
+      HomeSort.recent => _descBy((n) => n.lastBakedAt),
+      HomeSort.rating => _descBy((n) => n.lastRating),
+    });
+
+/// The chip selected on the home screen.
+sealed class HomeFilter {
+  const HomeFilter();
+}
+
+class AllFilter extends HomeFilter {
+  const AllFilter();
+  @override
+  bool operator ==(Object other) => other is AllFilter;
+  @override
+  int get hashCode => 0;
+}
+
+class FavouritesFilter extends HomeFilter {
+  const FavouritesFilter();
+  @override
+  bool operator ==(Object other) => other is FavouritesFilter;
+  @override
+  int get hashCode => 1;
+}
+
+/// One group (a category or tag) by its title.
+class GroupFilter extends HomeFilter {
+  final String title;
+  const GroupFilter(this.title);
+  @override
+  bool operator ==(Object other) =>
+      other is GroupFilter && other.title == title;
+  @override
+  int get hashCode => title.hashCode;
+}
+
+/// The masters [filter] keeps: all, the starred ones, or one group's.
+List<RecipeNode> applyFilter(
+  List<RecipeGroup> groups,
+  List<RecipeNode> masters,
+  HomeFilter filter,
+) => switch (filter) {
+  AllFilter() => masters,
+  FavouritesFilter() => [
+    for (final m in masters)
+      if (m.favourite) m,
+  ],
+  GroupFilter(:final title) =>
+    groups.where((g) => g.title == title).firstOrNull?.nodes ?? const [],
+};

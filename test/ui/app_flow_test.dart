@@ -263,9 +263,12 @@ void main() {
 
     await settle();
     expect(find.text('Brownie'), findsOneWidget);
+    expect(find.text('1 behind'), findsOneWidget);
+    await tester.tap(find.text('1 variation'));
+    await settle();
     expect(find.text('Biscoff brownie'), findsOneWidget);
     expect(find.text('Behind Brownie v2 → v3'), findsOneWidget);
-    expect(find.text('★ 9/10'), findsOneWidget);
+    expect(find.textContaining('★ 9'), findsOneWidget);
     await _shot(tester, '1-home');
 
     // Detail of the variation: resolved amounts and tags.
@@ -274,7 +277,11 @@ void main() {
     expect(find.text('200 g'), findsOneWidget); // 250 g − 20%
     expect(find.text('adjusted −20%'), findsOneWidget);
     expect(find.text('added'), findsOneWidget);
+    await tester.tap(find.text('Method'));
+    await settle();
     expect(find.text('Swirl warm Biscoff on top.'), findsOneWidget);
+    await tester.tap(find.text('Ingredients'));
+    await settle();
     await _shot(tester, '2-detail');
 
     // Calories and protein per serving.
@@ -286,7 +293,8 @@ void main() {
     await tester.enterText(find.byKey(const Key('proteinField')), '6.5');
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await settle();
-    expect(find.text('430 kcal · 6.5 g protein per serving'), findsOneWidget);
+    expect(find.text('430 kcal'), findsOneWidget);
+    expect(find.text('6.5 g protein'), findsOneWidget);
     await _shot(tester, '2-detail-nutrition');
 
     // Cooking mode: ingredients, scaling, steps and a timer.
@@ -405,7 +413,7 @@ void main() {
     expect(find.text('Flour'), findsNothing);
 
     // History.
-    await tester.tap(find.text('Branches & history'));
+    await tester.tap(find.text('History'));
     await settle();
     expect(find.text('main'), findsOneWidget);
     await _shot(tester, '6-history');
@@ -421,13 +429,33 @@ void main() {
       reason: 'notes shown',
     );
     await _shot(tester, '7-bakes');
-    await tester.longPress(find.textContaining('Perfect'));
+    // Compare button: checkboxes, tick two, compare.
+    expect(find.byType(Checkbox), findsNothing);
+    await tester.tap(find.widgetWithText(TextButton, 'Compare'));
+    await settle();
+    expect(find.text('Tick two bakes to compare.'), findsOneWidget);
+    expect(find.byType(Checkbox), findsNWidgets(2));
+    expect(find.text('Compare these 2'), findsNothing);
+    await tester.tap(find.textContaining('Perfect'));
     await settle();
     await tester.tap(find.textContaining('Slightly dry'));
     await settle();
-    await tester.tap(find.text('Compare'));
+    await _shot(tester, '7b-bakes-compare');
+    await tester.tap(find.text('Compare these 2'));
     await settle();
     expect(find.text('★ 7/10'), findsOneWidget);
     await _shot(tester, '8-compare');
+    router.pop();
+    await settle();
+    // Cancel leaves compare mode; long-press still starts it.
+    await tester.tap(find.text('Cancel'));
+    await settle();
+    expect(find.byType(Checkbox), findsNothing);
+    await tester.longPress(find.textContaining('Perfect'));
+    await settle();
+    expect(find.byType(Checkbox), findsNWidgets(2));
+    await tester.tap(find.textContaining('Slightly dry'));
+    await settle();
+    expect(find.text('Compare these 2'), findsOneWidget);
   });
 }

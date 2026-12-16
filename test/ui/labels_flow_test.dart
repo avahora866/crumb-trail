@@ -115,9 +115,11 @@ void main() {
       }
 
       await settle();
-      expect(find.text('Uncategorised'), findsOneWidget);
+      expect(find.text('Uncategorised'), findsNWidgets(2)); // chip, header
 
       // Labels set from the variation are stored on the master.
+      await tester.tap(find.text('1 variation'));
+      await settle();
       await tester.tap(find.text('Mocha brownie'));
       await settle();
       await tester.tap(find.byType(PopupMenuButton<String>));
@@ -151,23 +153,26 @@ void main() {
       await tester.pageBack();
       await settle();
       expect(find.text('Dessert'), findsWidgets);
-      expect(find.text('#Chocolate'), findsOneWidget);
+      expect(find.text('Chocolate'), findsNothing); // no tag chips here
+      final header = find.text('Uncategorised').last;
       expect(
         tester.getTopLeft(find.text('Brownie')).dy,
-        lessThan(tester.getTopLeft(find.text('Uncategorised')).dy),
+        lessThan(tester.getTopLeft(header).dy),
       );
       expect(
         tester.getTopLeft(find.text('Latte')).dy,
-        greaterThan(tester.getTopLeft(find.text('Uncategorised')).dy),
+        greaterThan(tester.getTopLeft(header).dy),
       );
 
       await _shot(tester, 'labels-2-home-category');
 
       // Tag view, remembered in settings.
-      await tester.tap(find.text('Tag'));
+      await tester.tap(find.byTooltip('View'));
       await settle();
-      expect(find.text('Chocolate'), findsOneWidget);
-      expect(find.text('Untagged'), findsOneWidget);
+      await tester.tap(find.text('Group by tag'));
+      await settle();
+      expect(find.text('Chocolate'), findsNWidgets(2)); // chip, header
+      expect(find.text('Untagged'), findsWidgets); // chip may be off-screen
       final saved = await tester.runAsync(() => SettingsStore(docs).load());
       expect(saved!.homeGrouping, HomeGrouping.tag);
       await _shot(tester, 'labels-3-home-tag');
@@ -188,8 +193,8 @@ void main() {
       await settle();
       await tester.pageBack();
       await settle();
-      expect(find.text('Choc'), findsOneWidget);
-      expect(find.text('#Choc'), findsOneWidget);
+      expect(find.text('Choc'), findsNWidgets(2));
+      expect(find.text('Chocolate'), findsNothing);
     },
   );
 }

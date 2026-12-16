@@ -11,10 +11,25 @@ on the phone: there is no account and no server.
 
 ## Features
 
-- **Recipe tree.** Master recipes are cards on the home screen, with their variations
-  (and variations of variations) nested below. Each shows its version number, last
-  rating and a Behind badge. Recipes can be archived (hidden unless you choose to show
-  archived ones) or deleted, but only if they have no variations and no bakes.
+- **Recipe list.** The home screen shows one compact row per master recipe: its
+  initial in its category's colour, version, last rating, calories and protein, and a
+  star. Variations (and variations of variations) fold under a "2 variations" button,
+  which also counts any that are Behind. Recipes can be archived (hidden unless you
+  choose ⋮ → **Show archived**) or deleted, but only if they have no variations and
+  no bakes.
+- **Search and favourites.** The search bar finds recipes by name, variation name,
+  description, category or tag; a match on a variation shows its master with the
+  variations unfolded. Star a master recipe (on its row or its page) to add it to
+  **Favourites**; the Favourites chip at the top shows only those. Other chips show
+  one category or tag. **View** groups the list by category or tag and sorts it A–Z,
+  by recently cooked (latest bake of the recipe or any variation) or by top rating;
+  the choice is remembered.
+- **Recipe page.** Category and tags, name, description, then chips for the branch
+  (tap to switch), last rating, calories and protein. **Start cooking** is the main
+  button; I made this, Edit, Variation, Bake log and History sit in a row below it.
+  The recipe's variations are listed so you can hop between them, and an
+  **Ingredients | Method** switch shows one part at a time. **Preview with…** is in
+  the ⋮ menu of a variation.
 - **Versions.** Saving an edit never changes old data: it writes a new version (v1, v2…)
   with an optional message. The editor suggests one from the changes, e.g.
   `Sugar 200 g → 250 g, +Vanilla`.
@@ -41,7 +56,9 @@ on the phone: there is no account and no server.
   version you're viewing, and freezes the fully resolved recipe, so later changes never
   rewrite what a past rating refers to.
 - **Compare.** Any two versions, two bakes, or a version and a preview, side by side with
-  added, removed and changed lines highlighted.
+  added, removed and changed lines highlighted. In the bake log, **Compare** shows a
+  checkbox on each bake: tick two and tap **Compare these 2** (a long-press on a bake
+  also starts it; **Cancel** leaves).
 - **Cooking mode.** "Start cooking" opens a full-screen, step-by-step view that keeps
   the screen on: an ingredient checklist with scaling (½× to 3×), then one large step per
   page with the amounts it uses. Times in a step ("bake 25–30 minutes") get a one-tap
@@ -54,16 +71,16 @@ on the phone: there is no account and no server.
   asks for notification permission the first time). The last page offers
   "I made this" to log the bake.
 - **Calories and protein.** Each recipe can store calories (kcal) and protein (g) for
-  one serving: recipe menu → **Edit calories & protein**. They show on the home card,
-  under the description, and on the first page of cooking mode. Leave a field empty to
+  one serving: recipe menu → **Edit calories & protein**. They show on the home row,
+  at the top of the recipe page, and on the first page of cooking mode. Leave a field empty to
   clear it. Variations have their own values.
 - **Categories and tags.** Each recipe family has one category (Breakfast,
   Lunch/Dinner, Meal prep breakfast, Meal prep lunch, Dessert, Snack, Beverage) and any
   number of tags you choose (Coffee, Pasta, Rice…): recipe menu → **Category & tags**.
   They are set on the master and shared by its variations; editing from a variation
   changes the master's. Add, rename and delete tags in Settings → **Manage tags**
-  (deleting a tag takes it off every recipe). The home screen groups cards by
-  **Category** or **Tag** (a recipe with two tags shows under both, then
+  (deleting a tag takes it off every recipe). The home screen groups recipes by
+  **Category** or **Tag** (View menu; a recipe with two tags shows under both, then
   *Uncategorised* / *Untagged*) and remembers your choice.
   Recipe tags are separate from meal idea tags.
 - **Meal ideas.** Keep a list of dishes you want to try: the lightbulb on the home
@@ -92,7 +109,7 @@ SQLite through Drift, navigation uses go_router. Backups use `archive`, `file_pi
 | Domain | `lib/domain/` | Pure Dart, no Flutter: `models.dart`, `resolver.dart` (`ChainBuilder`, `Resolver`), `version_diff.dart`, `recipe_parser.dart`, `step_timers.dart`, `import_builder.dart`, `step_text.dart` |
 | Data   | `lib/data/` | Drift tables (the eight tables of the design, plus `idea`, `idea_tag`, `recipe_tag_name` and `recipe_tag`), DAOs (`RecipeDao`, `VersionDao`, `BakeDao`, `IdeaDao`, `TagDao`) and `recipe_import.dart`, which saves a pasted recipe |
 | State  | `lib/state/` | Riverpod providers. Each write bumps `dbRevisionProvider`, so read providers refetch. App settings are in `settings.dart`. |
-| UI     | `lib/ui/` | Recipe tree, detail, editor, branches & history, compare, bake log, accept update, paste, meal ideas, settings |
+| UI     | `lib/ui/` | Recipe list (search, favourites), detail, editor, branches & history, compare, bake log, accept update, paste, meal ideas, settings |
 | Backup | `lib/backup/` | Zip export (`VACUUM INTO` + photos + manifest), validated import |
 
 Android code (`android/`) adds the share-to-app intent (`MainActivity.kt`) and the Auto
@@ -116,11 +133,12 @@ There is nothing to configure for debug builds. The app keeps its database
 
 ```sh
 flutter analyze
-flutter test           # resolver, parser, DAO, import, backup, settings, ideas, tags and UI flow tests
+flutter test           # resolver, parser, DAO, import, backup, settings, ideas, tags, home and UI flow tests
 ```
 
 Widget tests run headless. Set `SCREENSHOT_DIR` to a folder to have `app_flow_test.dart`,
-`import_flow_test.dart` and `labels_flow_test.dart` save a PNG of each screen; they load the Material fonts from
+`import_flow_test.dart`, `labels_flow_test.dart`, `home_flow_test.dart` and
+`detail_flow_test.dart` save a PNG of each screen; they load the Material fonts from
 `$FLUTTER_ROOT/bin/cache/artifacts/material_fonts`.
 
 ## Signing
@@ -205,7 +223,7 @@ Everything is shown for review before saving. Pasting into an existing recipe sa
 next version; on a variation it's saved as overrides of the parent, as percentages or
 fixed amounts. Schema version 2 adds `recipe.description`; version 3 adds `recipe.calories` and
 `recipe.protein`; version 4 adds the `idea` and `idea_tag` tables; version 5 adds
-`recipe.category` and the `recipe_tag_name` and `recipe_tag` tables; version 6 adds `idea.link`.
+`recipe.category` and the `recipe_tag_name` and `recipe_tag` tables; version 6 adds `idea.link`; version 7 adds `recipe.favourite`.
 
 ## Known limitations
 

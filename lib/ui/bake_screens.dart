@@ -102,25 +102,51 @@ class BakeLogScreen extends ConsumerStatefulWidget {
 class _BakeLogScreenState extends ConsumerState<BakeLogScreen> {
   final _selected = <int>[];
 
+  /// Ticking bakes to compare (Compare button or a long-press).
+  bool _comparing = false;
+
+  void _stopComparing() => setState(() {
+    _comparing = false;
+    _selected.clear();
+  });
+
   @override
   Widget build(BuildContext context) {
     final bakes = ref.watch(bakesProvider(widget.recipeId));
     final recipe = ref.watch(recipeViewProvider(widget.recipeId)).value?.recipe;
+    final count = bakes.value?.length ?? 0;
     return Scaffold(
       appBar: AppBar(
         title: Text(recipe == null ? 'Bake log' : 'Bakes · ${recipe.name}'),
         actions: [
-          if (_selected.length == 2)
+          if (_comparing)
+            TextButton(onPressed: _stopComparing, child: const Text('Cancel'))
+          else if (count >= 2)
             TextButton.icon(
-              onPressed: () {
-                final ids = [..._selected]..sort(); // older bake as A
-                context.push('/compare?a=b${ids[0]}&b=b${ids[1]}');
-              },
+              onPressed: () => setState(() => _comparing = true),
               icon: const Icon(Icons.compare_arrows),
               label: const Text('Compare'),
             ),
         ],
       ),
+      bottomNavigationBar: _comparing && _selected.length == 2
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  onPressed: () {
+                    final ids = [..._selected]..sort(); // older bake as A
+                    context.push('/compare?a=b${ids[0]}&b=b${ids[1]}');
+                  },
+                  icon: const Icon(Icons.compare_arrows),
+                  label: const Text('Compare these 2'),
+                ),
+              ),
+            )
+          : null,
       body: AsyncBody(
         value: bakes,
         builder: (list) {
@@ -131,16 +157,19 @@ class _BakeLogScreenState extends ConsumerState<BakeLogScreen> {
           }
           return ListView(
             children: [
-              if (list.length >= 2)
+              if (_comparing)
                 const Padding(
                   padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: Text('Long-press two bakes to compare them.'),
+                  child: Text('Tick two bakes to compare.'),
                 ),
               for (final b in list)
                 ListTile(
                   selected: _selected.contains(b.row.id),
-                  leading: _selected.contains(b.row.id)
-                      ? const Icon(Icons.check_circle)
+                  leading: _comparing
+                      ? Checkbox(
+                          value: _selected.contains(b.row.id),
+                          onChanged: (_) => setState(() => _toggle(b.row.id)),
+                        )
                       : const Icon(Icons.restaurant),
                   title: Row(
                     children: [
@@ -158,9 +187,12 @@ class _BakeLogScreenState extends ConsumerState<BakeLogScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
                   isThreeLine: b.row.notes != null,
-                  onLongPress: () => setState(() => _toggle(b.row.id)),
+                  onLongPress: () => setState(() {
+                    _comparing = true;
+                    _toggle(b.row.id);
+                  }),
                   onTap: () {
-                    if (_selected.isNotEmpty) {
+                    if (_comparing) {
                       setState(() => _toggle(b.row.id));
                     } else {
                       context.push('/bake/${b.row.id}');
@@ -174,6 +206,7 @@ class _BakeLogScreenState extends ConsumerState<BakeLogScreen> {
     );
   }
 
+  /// Ticks or unticks [id]; a third tick replaces the oldest.
   void _toggle(int id) {
     if (_selected.remove(id)) return;
     if (_selected.length == 2) _selected.removeAt(0);

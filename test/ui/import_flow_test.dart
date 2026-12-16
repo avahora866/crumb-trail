@@ -140,6 +140,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('Rolled oats with chia'), findsOneWidget);
+    await tester.tap(find.text('Method'));
+    await settle();
     expect(
       find.textContaining('stir together 32 g rolled oats'),
       findsOneWidget,
@@ -174,6 +176,8 @@ void main() {
     await tester.pageBack();
     await settle();
     await tester.tap(find.byKey(const Key('saveImport')));
+    await settle();
+    await tester.tap(find.text('Method'));
     await settle();
     expect(
       find.textContaining('stir together 40 g rolled oats'),

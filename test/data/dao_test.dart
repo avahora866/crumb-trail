@@ -456,4 +456,42 @@ void main() {
     await db.recipeDao.setArchived(v, true);
     expect((await db.recipeDao.tree()).single.children, isEmpty);
   });
+
+  test('setFavourite stores the flag and survives archive', () async {
+    final b = await brownie();
+    expect((await db.recipeDao.tree()).single.favourite, isFalse);
+    await db.recipeDao.setFavourite(b, true);
+    expect((await db.recipeDao.recipe(b)).favourite, isTrue);
+    await db.recipeDao.setArchived(b, true);
+    expect(await db.recipeDao.tree(), isEmpty);
+    expect(
+      (await db.recipeDao.tree(includeArchived: true)).single.favourite,
+      isTrue,
+    );
+    await db.recipeDao.setFavourite(b, false);
+    expect((await db.recipeDao.recipe(b)).favourite, isFalse);
+  });
+
+  test('tree carries the latest bake of the whole family', () async {
+    final b = await brownie();
+    final v = await db.recipeDao.createVariation(
+      parentRecipeId: b,
+      name: 'Child',
+    );
+    final other = await db.recipeDao.createMaster(name: 'Toast');
+    await db.bakeDao.logBake(
+      leafVersionId: (await db.versionDao.mainHead(b))!.id,
+      bakedAt: 100,
+    );
+    await db.bakeDao.logBake(
+      leafVersionId: (await db.versionDao.mainHead(v))!.id,
+      bakedAt: 200,
+    );
+    expect((await db.bakeDao.lastBakedAtByRecipe())[b], 100);
+    final tree = await db.recipeDao.tree();
+    final master = tree.firstWhere((n) => n.recipe.id == b);
+    expect(master.lastBakedAt, 200);
+    expect(master.children.single.lastBakedAt, 200);
+    expect(tree.firstWhere((n) => n.recipe.id == other).lastBakedAt, isNull);
+  });
 }
