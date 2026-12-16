@@ -30,9 +30,6 @@ class RecipeNode {
   /// its parent); null on a master.
   final VersionData? own;
 
-  /// "Rejected Brownie v9" while a rejected parent update is pending.
-  final String? rejectedLabel;
-
   const RecipeNode({
     required this.recipe,
     required this.depth,
@@ -45,7 +42,6 @@ class RecipeNode {
     this.parentName,
     this.familyCategory,
     this.own,
-    this.rejectedLabel,
   });
 
   bool get isMaster => recipe.parentRecipeId == null;
@@ -371,7 +367,7 @@ class _TreeBuilder {
   ) async {
     final versionDao = dao.attachedDatabase.versionDao;
     final head = await versionDao.mainHead(r.id);
-    final behind = await versionDao.behindInfo(r.id, includeRejected: true);
+    final behind = await versionDao.behindInfo(r.id);
     final children = [
       for (final c in byParent[r.id] ?? const <RecipeRow>[])
         await build(c, depth + 1, r.name, category),
@@ -388,10 +384,7 @@ class _TreeBuilder {
       depth: depth,
       headNumber: head?.number,
       lastRating: lastRatings[r.id],
-      behindLabel: behind == null || behind.rejected ? null : behind.label,
-      rejectedLabel: behind != null && behind.rejected
-          ? behind.rejectedLabel
-          : null,
+      behindLabel: behind?.label,
       tags: tagNames[r.id] ?? const [],
       children: children,
       lastBakedAt: lastBakedAt,

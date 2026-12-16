@@ -235,26 +235,46 @@ void main() {
     );
     expect(find.textContaining('Variations ('), findsNothing);
 
-    // Reject the parent update, then undo.
-    expect(find.text('Behind Brownie v1 → v2'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Reject'));
-    await settle();
-    expect(find.text('Reject Brownie v2?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Reject'));
-    await settle();
-    expect(find.text('Rejected Brownie v2'), findsWidgets);
+    // Reject the parent update: the card goes; Undo in the snackbar.
+    Future<void> reject() async {
+      expect(find.text('Behind Brownie v1 → v2'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Reject'));
+      await settle();
+      expect(find.text('Reject Brownie v2?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Reject'));
+      await settle();
+    }
+
+    expect(find.byType(PopupMenuButton<String>), findsOneWidget);
+    await reject();
+    expect(find.text('Rejected Brownie v2'), findsOneWidget); // snackbar
     expect(find.text('Behind Brownie v1 → v2'), findsNothing);
+    expect(find.text('Undo reject'), findsNothing);
     expect(
       (await tester.runAsync(() => db.versionDao.behindInfo(mint.id))),
       isNull,
     );
     await _shot(tester, 'detail-3-rejected');
-    await tester.tap(find.text('Undo reject'));
+    await tester.tap(find.widgetWithText(SnackBarAction, 'Undo'));
     await settle();
     expect(find.text('Behind Brownie v1 → v2'), findsOneWidget);
 
+    // Reject again; the snackbar goes by itself, and the ⋮ menu offers
+    // the rejected update for review.
+    await reject();
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    await settle();
+    expect(find.text('Rejected Brownie v2'), findsNothing);
     await tester.tap(find.byType(PopupMenuButton<String>));
     await settle();
+    expect(find.text('Review rejected update'), findsOneWidget);
     expect(find.text('Preview with…'), findsOneWidget);
+    await _shot(tester, 'detail-4-menu');
+    await tester.tap(find.text('Review rejected update'));
+    await settle();
+    expect(find.text('Parent update'), findsOneWidget);
+    expect(find.text('Keep rejected'), findsOneWidget);
   });
 }

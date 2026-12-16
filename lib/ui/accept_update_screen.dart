@@ -363,16 +363,31 @@ Future<bool> rejectUpdate(
     body:
         '$recipeName stays on ${b.parentName} v${b.fromNumber} and is no '
         'longer marked Behind. The next change to ${b.parentName} will '
-        'show up again. You can still review and accept this one later.',
+        'show up again. You can still review this one from the ⋮ menu.',
     action: 'Reject',
   );
   if (!ok || !context.mounted) return false;
+  final db = ref.read(databaseProvider);
   final id = await guarded(
     context,
-    () => ref.read(databaseProvider).versionDao.rejectParentUpdate(recipeId),
+    () => db.versionDao.rejectParentUpdate(recipeId),
   );
   if (id == null || !context.mounted) return false;
-  showMessage(context, 'Rejected ${b.parentName} v${b.toNumber}');
+  final messenger = ScaffoldMessenger.of(context);
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text('Rejected ${b.parentName} v${b.toNumber}'),
+        duration: const Duration(seconds: 4),
+        // With an action a snackbar stays until dismissed unless told not to.
+        persist: false,
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () => db.versionDao.clearRejectedUpdate(recipeId),
+        ),
+      ),
+    );
   return true;
 }
 

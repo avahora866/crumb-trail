@@ -522,10 +522,7 @@ void main() {
       expect(asked.rejectedLabel, 'Rejected Brownie v2');
       expect((await db.versionDao.mainHead(v))!.id, headBefore.id);
       var node = (await db.recipeDao.tree()).single.children.single;
-      expect(
-        (node.behindLabel, node.rejectedLabel),
-        (null, 'Rejected Brownie v2'),
-      );
+      expect(node.behindLabel, isNull);
 
       // Undo, then reject again.
       await db.versionDao.clearRejectedUpdate(v);
@@ -540,7 +537,6 @@ void main() {
       );
       node = (await db.recipeDao.tree()).single.children.single;
       expect(node.behindLabel, 'Behind Brownie v1 → v3');
-      expect(node.rejectedLabel, isNull);
 
       // A rejected update can still be accepted; accepting clears the mark.
       await db.versionDao.rejectParentUpdate(v);

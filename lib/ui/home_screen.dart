@@ -815,11 +815,6 @@ class _SheetVariationRow extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Badge2(node.behindLabel!, warning: true),
-                      )
-                    else if (node.rejectedLabel != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Badge2(node.rejectedLabel!),
                       ),
                   ],
                 ),
