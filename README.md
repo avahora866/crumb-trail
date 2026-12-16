@@ -17,7 +17,7 @@ on the phone: there is no account and no server.
   red dot if any are Behind); tapping it opens a sheet listing every variation
   (variations of variations indented) with what it changes from its parent
   (`Sugar −20%, +Walnuts, 1 step changed`, or `Same as Brownie`), version, rating,
-  nutrition, a Behind or Rejected badge and its own star. Recipes can be archived (hidden unless you
+  nutrition, a Behind badge and its own star. Recipes can be archived (hidden unless you
   choose ⋮ → **Show archived**) or deleted, but only if they have no variations and
   no bakes.
 - **Search and favourites.** The search bar finds recipes by name, variation name,
@@ -58,8 +58,9 @@ on the phone: there is no account and no server.
 - **Reject an update.** **Reject** (on the Behind card or the review screen) keeps the
   variation on the parent version it's built on and stops showing it as Behind. Nothing
   is written to its history. When the parent's main changes again it is Behind again
-  (`Behind Brownie v7 → v10`). Until then the page shows `Rejected Brownie v9` with
-  **Undo reject** and **Review**; a rejected update can still be accepted.
+  (`Behind Brownie v7 → v10`). The Behind card goes away at once and a message offers
+  **Undo** for a few seconds. Until the parent changes again, the variation's ⋮ menu
+  has **Review rejected update**, where it can still be accepted.
 - **Preview with a parent branch.** See what a variation would become if a parent's test
   branch were on main, without saving anything.
 - **Bake log.** "I made this" records a rating (1–10, optional) and notes against the

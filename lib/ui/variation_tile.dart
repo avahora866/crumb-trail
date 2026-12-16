@@ -7,7 +7,7 @@ import 'format.dart';
 import 'widgets.dart';
 
 /// One variation: name, what it changes from its parent, version, rating,
-/// nutrition, a Behind (or Rejected) badge and a favourite star. Tapping it
+/// nutrition, a Behind badge and a favourite star. Tapping it
 /// opens the variation. Used on the home list and the recipe page.
 class VariationTile extends StatelessWidget {
   const VariationTile({
@@ -89,11 +89,6 @@ class VariationTile extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
                           child: Badge2(node.behindLabel!, warning: true),
-                        )
-                      else if (node.rejectedLabel != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Badge2(node.rejectedLabel!),
                         ),
                     ],
                   ),

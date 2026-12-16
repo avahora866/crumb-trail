@@ -241,7 +241,7 @@ class _Header extends ConsumerWidget {
               ),
             ),
           ),
-        if (v.behind != null) _UpdateCard(view: v),
+        if (v.behind != null && !v.behind!.rejected) _UpdateCard(view: v),
         const SizedBox(height: 16),
         SizedBox(
           width: double.infinity,
@@ -439,7 +439,8 @@ class _Variations extends ConsumerWidget {
   }
 }
 
-/// Parent update notice: Behind (Review, Reject) or rejected (Review, Undo).
+/// Parent update notice while Behind: Reject or Review. A rejected update
+/// has no card; it is reviewed from the ⋮ menu.
 class _UpdateCard extends ConsumerWidget {
   const _UpdateCard({required this.view});
   final RecipeView view;
@@ -449,11 +450,8 @@ class _UpdateCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final v = view;
     final b = v.behind!;
-    final rejected = b.rejected;
     return Card(
-      color: rejected
-          ? theme.colorScheme.surfaceContainerHighest
-          : theme.colorScheme.tertiaryContainer,
+      color: theme.colorScheme.tertiaryContainer,
       margin: const EdgeInsets.only(top: 12),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
@@ -462,48 +460,25 @@ class _UpdateCard extends ConsumerWidget {
           children: [
             Row(
               children: [
-                Icon(rejected ? Icons.block : Icons.update),
+                const Icon(Icons.update),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    rejected ? b.rejectedLabel : b.label,
-                    style: theme.textTheme.titleSmall,
-                  ),
+                  child: Text(b.label, style: theme.textTheme.titleSmall),
                 ),
               ],
             ),
             const SizedBox(height: 4),
             Text(
-              rejected
-                  ? '${v.recipe.name} stays on ${b.parentName} v${b.fromNumber}. '
-                        'The next change to ${b.parentName} will show here again.'
-                  : '${v.recipe.name} still resolves against the old version until you accept.',
+              '${v.recipe.name} still resolves against the old version until you accept.',
             ),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                if (rejected)
-                  TextButton(
-                    onPressed: () => guarded(
-                      context,
-                      () => ref
-                          .read(databaseProvider)
-                          .versionDao
-                          .clearRejectedUpdate(v.recipe.id),
-                    ),
-                    child: const Text('Undo reject'),
-                  )
-                else
-                  TextButton(
-                    onPressed: () => rejectUpdate(
-                      context,
-                      ref,
-                      v.recipe.id,
-                      v.recipe.name,
-                      b,
-                    ),
-                    child: const Text('Reject'),
-                  ),
+                TextButton(
+                  onPressed: () =>
+                      rejectUpdate(context, ref, v.recipe.id, v.recipe.name, b),
+                  child: const Text('Reject'),
+                ),
                 TextButton(
                   onPressed: () =>
                       context.push('/recipe/${v.recipe.id}/accept'),
@@ -571,6 +546,8 @@ class _Menu extends ConsumerWidget {
             }
           case 'preview':
             await _previewWith(context, view);
+          case 'review':
+            context.push('/recipe/${view.recipe.id}/accept');
           case 'labels':
             await showLabelsDialog(context, ref, recipeId: view.recipe.id);
           case 'paste':
@@ -614,6 +591,17 @@ class _Menu extends ConsumerWidget {
         }
       },
       itemBuilder: (c) => [
+        if (view.behind?.rejected ?? false)
+          PopupMenuItem(
+            value: 'review',
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Review rejected update'),
+              subtitle: Text(
+                '${view.behind!.parentName} v${view.behind!.toNumber}',
+              ),
+            ),
+          ),
         if (!view.isMaster)
           const PopupMenuItem(value: 'preview', child: Text('Preview with…')),
         const PopupMenuItem(value: 'paste', child: Text('Paste new version…')),
