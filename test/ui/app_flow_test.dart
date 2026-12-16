@@ -76,7 +76,11 @@ VersionLine base(
 class _FakeAlerts implements TimerAlerts {
   final scheduled = <int, (DateTime, String, String)>{};
   final cancelled = <int>[];
+  final clockTimers = <(Duration, String)>[];
   var permissionAsked = false;
+
+  /// Whether a Clock app takes the timers.
+  var clockWorks = false;
 
   @override
   Future<void> requestPermission() async => permissionAsked = true;
@@ -85,6 +89,11 @@ class _FakeAlerts implements TimerAlerts {
       scheduled[id] = (at, title, body);
   @override
   Future<void> cancel(int id) async => cancelled.add(id);
+  @override
+  Future<bool> startClockTimer(Duration length, String label) async {
+    clockTimers.add((length, label));
+    return clockWorks;
+  }
 }
 
 void main() {
@@ -313,14 +322,46 @@ void main() {
       inInclusiveRange(23 * 60, 25 * 60),
     );
     final alertId = alerts.scheduled.keys.single;
+    // The phone's Clock app was asked first; it had none, so the app rings.
+    expect(alerts.clockTimers, hasLength(1));
     // Pausing cancels it; resuming schedules it again.
     await tester.tap(find.byTooltip('Pause'));
     await settle();
     expect(alerts.cancelled, [alertId]);
+    expect(find.textContaining('in Clock too'), findsNothing);
     alerts.scheduled.clear();
     await tester.tap(find.byTooltip('Resume'));
     await settle();
     expect(alerts.scheduled.keys, [alertId]);
+    await tester.tap(find.byTooltip('Cancel'));
+    await settle();
+    expect(alerts.cancelled, [alertId, alertId]);
+
+    // With a Clock app, Clock runs and rings for the timer, not the app.
+    alerts
+      ..clockWorks = true
+      ..clockTimers.clear()
+      ..scheduled.clear()
+      ..cancelled.clear();
+    await tester.tap(find.text('Start 25 min timer'));
+    await tester.pump(const Duration(seconds: 2));
+    await settle();
+    expect(find.textContaining('24:5'), findsOneWidget);
+    final (clockLength, clockLabel) = alerts.clockTimers.single;
+    expect(clockLength, const Duration(minutes: 25));
+    expect(clockLabel, startsWith('Step 4'));
+    expect(alerts.scheduled, isEmpty);
+    // Android has no way to pause it in Clock, so the app says to.
+    await tester.tap(find.byTooltip('Pause'));
+    await settle();
+    expect(find.text('Pause the step 4 timer in Clock too'), findsOneWidget);
+    await tester.tap(find.byTooltip('Resume'));
+    await settle();
+    expect(alerts.scheduled, isEmpty);
+    expect(alerts.cancelled, isEmpty);
+    // Let the Clock reminder go before tapping the bottom bar.
+    await tester.pump(const Duration(seconds: 5));
+    await settle();
     await _shot(tester, '2b-cook-step');
     await tester.tap(find.text('Finish'));
     await settle();
@@ -331,8 +372,8 @@ void main() {
     await tester.tap(find.text('Stop'));
     await settle();
     expect(find.text('Start cooking'), findsOneWidget);
-    // Leaving cooking mode clears the timer and its notification.
-    expect(alerts.cancelled.last, alertId);
+    // Leaving cooking mode clears the timer; Clock keeps its own.
+    expect(alerts.cancelled, isEmpty);
 
     // Accept the update.
     await tester.tap(find.text('Review'));
