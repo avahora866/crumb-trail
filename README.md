@@ -58,12 +58,13 @@ on the phone: there is no account and no server.
   under the description, and on the first page of cooking mode. Leave a field empty to
   clear it. Variations have their own values.
 - **Categories and tags.** Each recipe family has one category (Breakfast,
-  Lunch/Dinner, Dessert, Snack, Beverage) and any number of tags you choose (Coffee,
-  Pasta, Rice…): recipe menu → **Category & tags**. They are set on the master and
-  shared by its variations; editing from a variation changes the master's. Add, rename
-  and delete tags in Settings → **Manage tags** (deleting a tag takes it off every
-  recipe). The home screen groups cards by **Category** or **Tag** (a recipe with two
-  tags shows under both, then *Uncategorised* / *Untagged*) and remembers your choice.
+  Lunch/Dinner, Meal prep breakfast, Meal prep lunch, Dessert, Snack, Beverage) and any
+  number of tags you choose (Coffee, Pasta, Rice…): recipe menu → **Category & tags**.
+  They are set on the master and shared by its variations; editing from a variation
+  changes the master's. Add, rename and delete tags in Settings → **Manage tags**
+  (deleting a tag takes it off every recipe). The home screen groups cards by
+  **Category** or **Tag** (a recipe with two tags shows under both, then
+  *Uncategorised* / *Untagged*) and remembers your choice.
   Recipe tags are separate from meal idea tags.
 - **Meal ideas.** Keep a list of dishes you want to try: the lightbulb on the home
   screen opens it. Each idea has a name, an optional link (tap it on the card

@@ -3,6 +3,8 @@
 enum RecipeCategory {
   breakfast('Breakfast'),
   lunchDinner('Lunch/Dinner'),
+  mealPrepBreakfast('Meal prep breakfast'),
+  mealPrepLunch('Meal prep lunch'),
   dessert('Dessert'),
   snack('Snack'),
   beverage('Beverage');
