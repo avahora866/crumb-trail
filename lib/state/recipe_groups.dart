@@ -67,18 +67,14 @@ List<RecipeNode> searchMasters(List<RecipeNode> masters, String query) {
   ];
 }
 
-/// Ids of recipes whose variations should be shown because a variation
-/// somewhere below them matches [query]. Empty for a blank query.
-Set<int> autoExpanded(List<RecipeNode> masters, String query) {
-  final out = <int>{};
-  if (query.trim().isEmpty) return out;
-  void visit(RecipeNode n) {
-    if (_anyBelow(n, query)) out.add(n.recipe.id);
-    n.children.forEach(visit);
-  }
-
-  masters.forEach(visit);
-  return out;
+/// Variations below [n] that match [query] themselves, depth first. Empty
+/// for a blank query. The home list shows them under their master.
+List<RecipeNode> matchingVariations(RecipeNode n, String query) {
+  if (query.trim().isEmpty) return const [];
+  return [
+    for (final v in n.descendants)
+      if (nodeMatches(v, query)) v,
+  ];
 }
 
 int _byName(RecipeNode a, RecipeNode b) =>
