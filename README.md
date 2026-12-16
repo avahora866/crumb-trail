@@ -45,13 +45,13 @@ on the phone: there is no account and no server.
 - **Cooking mode.** "Start cooking" opens a full-screen, step-by-step view that keeps
   the screen on: an ingredient checklist with scaling (½× to 3×), then one large step per
   page with the amounts it uses. Times in a step ("bake 25–30 minutes") get a one-tap
-  timer; running timers stay at the top, can be paused, and buzz when they're up. When a
-  timer ends the phone also shows a notification that rings until it's opened or swiped
-  away, so you hear it with the app in the background or the screen locked (Android asks
-  for notification permission the first time you start a timer). Each timer also
-  starts a matching timer in the phone's Clock app (without leaving cooking mode), so
-  it shows in Clock and rings there too; Android doesn't let other apps pause or stop
-  a Clock timer, so cooking mode reminds you to do that in Clock. The last page offers
+  timer; running timers stay at the top and can be paused. Each timer is also started
+  in the phone's Clock app (without leaving cooking mode), and Clock rings when it's
+  up, with the app in the background or the screen locked. Android doesn't let other
+  apps pause or stop a Clock timer, so cooking mode reminds you to do that in Clock.
+  If no Clock app takes the timer, the app rings instead: it buzzes when the timer is
+  up and shows a notification that rings until it's opened or swiped away (Android
+  asks for notification permission the first time). The last page offers
   "I made this" to log the bake.
 - **Calories and protein.** Each recipe can store calories (kcal) and protein (g) for
   one serving: recipe menu → **Edit calories & protein**. They show on the home card,

@@ -70,13 +70,17 @@ class _CookScreenState extends ConsumerState<CookScreen> {
     );
     setState(() => _timers.add(timer));
     _tick ??= Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
-    _alerts.requestPermission().then((_) => _scheduleAlert(timer));
-    _startClockTimer(timer);
+    _startClockTimer(timer).then((inClock) {
+      // Clock rings for it; otherwise this app's own notification does.
+      if (!inClock) {
+        _alerts.requestPermission().then((_) => _scheduleAlert(timer));
+      }
+    });
   }
 
-  /// The same timer in the phone's Clock app, so it is on the phone's own
-  /// timer list and lock screen too.
-  Future<void> _startClockTimer(_RunningTimer t) async {
+  /// The same timer in the phone's Clock app, which then rings for it in
+  /// place of this app. Returns whether Clock took it.
+  Future<bool> _startClockTimer(_RunningTimer t) async {
     final name = ref
         .read(recipeViewProvider(widget.recipeId))
         .value
@@ -86,7 +90,8 @@ class _CookScreenState extends ConsumerState<CookScreen> {
       t.length,
       ['Step ${t.step}', ?name].join(' · '),
     );
-    if (ok) t.inClock = true;
+    t.inClock = ok;
+    return ok;
   }
 
   /// Android does not let other apps pause or stop a Clock timer.
@@ -103,6 +108,7 @@ class _CookScreenState extends ConsumerState<CookScreen> {
   /// in the background or the screen locked.
   void _scheduleAlert(_RunningTimer t) {
     if (!mounted || !_timers.contains(t) || t.pausedLeft != null) return;
+    if (t.inClock) return;
     final name = ref
         .read(recipeViewProvider(widget.recipeId))
         .value
@@ -118,7 +124,7 @@ class _CookScreenState extends ConsumerState<CookScreen> {
 
   void _cancelAlerts() {
     for (final t in _timers) {
-      _alerts.cancel(t.id);
+      if (!t.inClock) _alerts.cancel(t.id);
     }
   }
 
@@ -128,8 +134,11 @@ class _CookScreenState extends ConsumerState<CookScreen> {
     var ring = false;
     for (final t in _timers) {
       final left = t.remaining(now);
-      // Buzz for the first half minute after it goes off, until dismissed.
-      if (left <= Duration.zero && left > const Duration(seconds: -30)) {
+      // Buzz for the first half minute after it goes off, until dismissed,
+      // unless Clock is ringing for it.
+      if (!t.inClock &&
+          left <= Duration.zero &&
+          left > const Duration(seconds: -30)) {
         ring = true;
       }
       if (left <= Duration.zero && !t.announced) {
@@ -164,13 +173,13 @@ class _CookScreenState extends ConsumerState<CookScreen> {
     if (t.pausedLeft == null) {
       _scheduleAlert(t);
     } else {
-      _alerts.cancel(t.id);
+      if (!t.inClock) _alerts.cancel(t.id);
       _clockNote(t, 'Pause');
     }
   }
 
   void _remove(_RunningTimer t) {
-    _alerts.cancel(t.id);
+    if (!t.inClock) _alerts.cancel(t.id);
     setState(() => _timers.remove(t));
     if (t.remaining(DateTime.now()) > Duration.zero) _clockNote(t, 'Stop');
   }
