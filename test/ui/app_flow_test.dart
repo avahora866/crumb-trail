@@ -277,7 +277,11 @@ void main() {
     expect(find.text('200 g'), findsOneWidget); // 250 g − 20%
     expect(find.text('adjusted −20%'), findsOneWidget);
     expect(find.text('added'), findsOneWidget);
+    await tester.tap(find.text('Method'));
+    await settle();
     expect(find.text('Swirl warm Biscoff on top.'), findsOneWidget);
+    await tester.tap(find.text('Ingredients'));
+    await settle();
     await _shot(tester, '2-detail');
 
     // Calories and protein per serving.
@@ -289,7 +293,8 @@ void main() {
     await tester.enterText(find.byKey(const Key('proteinField')), '6.5');
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await settle();
-    expect(find.text('430 kcal · 6.5 g protein per serving'), findsOneWidget);
+    expect(find.text('430 kcal'), findsOneWidget);
+    expect(find.text('6.5 g protein'), findsOneWidget);
     await _shot(tester, '2-detail-nutrition');
 
     // Cooking mode: ingredients, scaling, steps and a timer.
@@ -408,7 +413,7 @@ void main() {
     expect(find.text('Flour'), findsNothing);
 
     // History.
-    await tester.tap(find.text('Branches & history'));
+    await tester.tap(find.text('History'));
     await settle();
     expect(find.text('main'), findsOneWidget);
     await _shot(tester, '6-history');

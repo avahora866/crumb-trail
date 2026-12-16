@@ -131,6 +131,8 @@ void main() {
     await settle();
     await tester.tap(find.text('Save'));
     await settle();
+    await tester.tap(find.text('Method'));
+    await settle();
     expect(find.text('Glaze and grill.'), findsOneWidget);
 
     final ideas = await tester.runAsync(() => db.ideaDao.listIdeas());

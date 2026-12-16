@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../data/daos/bake_dao.dart';
 import '../data/daos/version_dao.dart';
 import '../data/database.dart';
+import '../domain/category.dart';
 import '../domain/models.dart';
 import 'recipe_groups.dart';
 import 'settings.dart';
@@ -139,6 +140,25 @@ class SelectedBranch extends Notifier<int?> {
 final selectedBranchProvider =
     NotifierProvider.family<SelectedBranch, int?, int>(SelectedBranch.new);
 
+/// A variation shown on its parent's detail screen.
+class VariationSummary {
+  final int id;
+  final String name;
+  final bool archived;
+  final int? headNumber;
+  final int? lastRating;
+  final String? behindLabel;
+
+  const VariationSummary({
+    required this.id,
+    required this.name,
+    required this.archived,
+    required this.headNumber,
+    required this.lastRating,
+    required this.behindLabel,
+  });
+}
+
 class RecipeView {
   final RecipeRow recipe;
   final RecipeRow? parent;
@@ -149,6 +169,16 @@ class RecipeView {
   final BehindInfo? behind;
   final bool hasChildren;
 
+  /// The family's category and tag names (set on the master).
+  final RecipeCategory? category;
+  final List<String> tags;
+
+  /// Latest rating of this recipe's bakes.
+  final int? lastRating;
+
+  /// Direct variations, A–Z.
+  final List<VariationSummary> variations;
+
   const RecipeView({
     required this.recipe,
     required this.parent,
@@ -158,6 +188,10 @@ class RecipeView {
     required this.resolved,
     required this.behind,
     required this.hasChildren,
+    this.category,
+    this.tags = const [],
+    this.lastRating,
+    this.variations = const [],
   });
 
   bool get isMaster => recipe.parentRecipeId == null;
@@ -184,6 +218,20 @@ final recipeViewProvider = FutureProvider.family<RecipeView, int>((
     orElse: () => branches.firstWhere((b) => b.id == recipe.mainBranchId),
   );
   final head = await db.versionDao.versionRow(branch.headVersionId!);
+  final children = await db.recipeDao.childrenOf(recipeId);
+  final ratings = await db.bakeDao.lastRatingByRecipe();
+  final (category, tags) = await db.tagDao.labelsFor(recipeId);
+  final variations = [
+    for (final c in children)
+      VariationSummary(
+        id: c.id,
+        name: c.name,
+        archived: c.archived,
+        headNumber: (await db.versionDao.mainHead(c.id))?.number,
+        lastRating: ratings[c.id],
+        behindLabel: (await db.versionDao.behindInfo(c.id))?.label,
+      ),
+  ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
   return RecipeView(
     recipe: recipe,
     parent: parent,
@@ -192,7 +240,11 @@ final recipeViewProvider = FutureProvider.family<RecipeView, int>((
     head: head,
     resolved: await db.versionDao.resolve(head.id),
     behind: await db.versionDao.behindInfo(recipeId),
-    hasChildren: (await db.recipeDao.childrenOf(recipeId)).isNotEmpty,
+    hasChildren: children.isNotEmpty,
+    category: category,
+    tags: [for (final t in tags) t.name],
+    lastRating: ratings[recipeId],
+    variations: variations,
   );
 });
 

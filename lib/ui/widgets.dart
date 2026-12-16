@@ -520,6 +520,9 @@ class Badge2 extends StatelessWidget {
   }
 }
 
+/// Which part of a recipe [ResolvedRecipeView] shows.
+enum RecipePart { both, ingredients, method }
+
 /// Read-only resolved recipe: ingredients by section with tags, then steps.
 class ResolvedRecipeView extends ConsumerWidget {
   const ResolvedRecipeView({
@@ -527,9 +530,13 @@ class ResolvedRecipeView extends ConsumerWidget {
     required this.resolved,
     this.showTags = true,
     this.showWarnings = true,
+    this.part = RecipePart.both,
   });
 
   final ResolvedRecipe resolved;
+
+  /// With one part, its heading is left out (the caller labels it).
+  final RecipePart part;
   final bool showTags;
   final bool showWarnings;
 
@@ -546,63 +553,70 @@ class ResolvedRecipeView extends ConsumerWidget {
       children: [
         if (showWarnings && resolved.warnings.isNotEmpty)
           WarningsCard(warnings: resolved.warnings),
-        Text('Ingredients', style: theme.textTheme.titleMedium),
-        if (resolved.lines.isEmpty)
+        if (part == RecipePart.both)
+          Text('Ingredients', style: theme.textTheme.titleMedium),
+        if (part != RecipePart.method && resolved.lines.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 8),
             child: Text('No ingredients yet.'),
           ),
-        for (final section in resolved.sections) ...[
-          if (multiSection)
-            Padding(
-              padding: const EdgeInsets.only(top: 8, bottom: 2),
-              child: Text(
-                section[0].toUpperCase() + section.substring(1),
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: theme.colorScheme.primary,
+        if (part != RecipePart.method)
+          for (final section in resolved.sections) ...[
+            if (multiSection)
+              Padding(
+                padding: const EdgeInsets.only(top: 8, bottom: 2),
+                child: Text(
+                  section[0].toUpperCase() + section.substring(1),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
                 ),
               ),
-            ),
-          for (final line in resolved.lines.where((l) => l.section == section))
-            _LineTile(
-              line: line,
-              tag: showTags ? lineTag(line, resolved) : null,
-              units: units,
-            ),
+            for (final line in resolved.lines.where(
+              (l) => l.section == section,
+            ))
+              _LineTile(
+                line: line,
+                tag: showTags ? lineTag(line, resolved) : null,
+                units: units,
+              ),
+          ],
+        if (part == RecipePart.both) ...[
+          const SizedBox(height: 16),
+          Text('Method', style: theme.textTheme.titleMedium),
         ],
-        const SizedBox(height: 16),
-        Text('Method', style: theme.textTheme.titleMedium),
-        if (resolved.steps.isEmpty)
+        if (part != RecipePart.ingredients && resolved.steps.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 8),
             child: Text('No steps yet.'),
           ),
-        for (var i = 0; i < resolved.steps.length; i++)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 28,
-                  child: Text('${i + 1}.', style: theme.textTheme.bodyLarge),
-                ),
-                Expanded(
-                  child: Text(
-                    renderStep(resolved.steps[i].text, resolved, units),
-                    style: theme.textTheme.bodyLarge,
+        if (part != RecipePart.ingredients)
+          for (var i = 0; i < resolved.steps.length; i++)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 28,
+                    child: Text('${i + 1}.', style: theme.textTheme.bodyLarge),
                   ),
-                ),
-                if (showTags &&
-                    resolved.leafDepth > 0 &&
-                    resolved.steps[i].depth == resolved.leafDepth)
-                  const Padding(
-                    padding: EdgeInsets.only(left: 8),
-                    child: Badge2('changed here'),
+                  Expanded(
+                    child: Text(
+                      renderStep(resolved.steps[i].text, resolved, units),
+                      style: theme.textTheme.bodyLarge,
+                    ),
                   ),
-              ],
+                  if (showTags &&
+                      resolved.leafDepth > 0 &&
+                      resolved.steps[i].depth == resolved.leafDepth)
+                    const Padding(
+                      padding: EdgeInsets.only(left: 8),
+                      child: Badge2('changed here'),
+                    ),
+                ],
+              ),
             ),
-          ),
       ],
     );
   }
