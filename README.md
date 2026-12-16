@@ -14,22 +14,27 @@ on the phone: there is no account and no server.
 - **Recipe list.** The home screen shows one compact row per master recipe: its
   initial in its category's colour, version, last rating, calories and protein, and a
   star. Variations (and variations of variations) fold under a "2 variations" button,
-  which also counts any that are Behind. Recipes can be archived (hidden unless you
+  which also counts any that are Behind. Unfolded, each variation is a small card
+  with its own star, what it changes from its parent (`Sugar −20%, +Walnuts,
+  1 step changed`, or `Same as Brownie`), version, rating, nutrition and a Behind
+  or Rejected badge. Recipes can be archived (hidden unless you
   choose ⋮ → **Show archived**) or deleted, but only if they have no variations and
   no bakes.
 - **Search and favourites.** The search bar finds recipes by name, variation name,
   description, category or tag; a match on a variation shows its master with the
-  variations unfolded. Star a master recipe (on its row or its page) to add it to
-  **Favourites**; the Favourites chip at the top shows only those. Other chips show
+  variations unfolded. Star a recipe or a variation (on its row or its page) to add
+  it to **Favourites**; the Favourites chip at the top shows only those, with each
+  starred variation as a row of its own ("Variation of Brownie: …"). Other chips show
   one category or tag. **View** groups the list by category or tag and sorts it A–Z,
   by recently cooked (latest bake of the recipe or any variation) or by top rating;
   the choice is remembered.
 - **Recipe page.** Category and tags, name, description, then chips for the branch
   (tap to switch), last rating, calories and protein. **Start cooking** is the main
   button; I made this, Edit, Variation, Bake log and History sit in a row below it.
-  The recipe's variations are listed so you can hop between them, and an
-  **Ingredients | Method** switch shows one part at a time. **Preview with…** is in
-  the ⋮ menu of a variation.
+  An **Ingredients | Method | Variations (n)** switch shows one part at a time; the
+  Variations tab lists every variation below the recipe, nested, with what each
+  changes, and a button for a new one. A variation's page links back to its parent
+  ("Variation of Brownie ›"). **Preview with…** is in the ⋮ menu of a variation.
 - **Versions.** Saving an edit never changes old data: it writes a new version (v1, v2…)
   with an optional message. The editor suggests one from the changes, e.g.
   `Sugar 200 g → 250 g, +Vanilla`.
@@ -50,6 +55,11 @@ on the phone: there is no account and no server.
   `Behind Brownie v7 → v9`. The review screen shows the result side by side and lists
   overrides that need a decision: orphaned ones (the parent no longer has what they
   target), fixed amounts the parent changed, and steps both sides reworded.
+- **Reject an update.** **Reject** (on the Behind card or the review screen) keeps the
+  variation on the parent version it's built on and stops showing it as Behind. Nothing
+  is written to its history. When the parent's main changes again it is Behind again
+  (`Behind Brownie v7 → v10`). Until then the page shows `Rejected Brownie v9` with
+  **Undo reject** and **Review**; a rejected update can still be accepted.
 - **Preview with a parent branch.** See what a variation would become if a parent's test
   branch were on main, without saving anything.
 - **Bake log.** "I made this" records a rating (1–10, optional) and notes against the
@@ -223,7 +233,8 @@ Everything is shown for review before saving. Pasting into an existing recipe sa
 next version; on a variation it's saved as overrides of the parent, as percentages or
 fixed amounts. Schema version 2 adds `recipe.description`; version 3 adds `recipe.calories` and
 `recipe.protein`; version 4 adds the `idea` and `idea_tag` tables; version 5 adds
-`recipe.category` and the `recipe_tag_name` and `recipe_tag` tables; version 6 adds `idea.link`; version 7 adds `recipe.favourite`.
+`recipe.category` and the `recipe_tag_name` and `recipe_tag` tables; version 6 adds `idea.link`; version 7 adds `recipe.favourite`; version 8 adds
+`recipe.rejected_parent_version_id`.
 
 ## Known limitations
 

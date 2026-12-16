@@ -16,6 +16,10 @@ class BehindInfo {
   final int toVersionId;
   final int toNumber;
 
+  /// The user rejected this parent version; the recipe is not shown as
+  /// Behind. Only set when asked for with `includeRejected`.
+  final bool rejected;
+
   const BehindInfo({
     required this.parentRecipeId,
     required this.parentName,
@@ -23,9 +27,13 @@ class BehindInfo {
     required this.fromNumber,
     required this.toVersionId,
     required this.toNumber,
+    this.rejected = false,
   });
 
   String get label => 'Behind $parentName v$fromNumber → v$toNumber';
+
+  /// "Rejected Brownie v9".
+  String get rejectedLabel => 'Rejected $parentName v$toNumber';
 }
 
 /// Versions, branches and resolution. Versions and their lines are
@@ -188,14 +196,21 @@ class VersionDao extends DatabaseAccessor<AppDatabase> with _$VersionDaoMixin {
           .get();
 
   /// Non-null when the recipe's main head is built on an older parent version
-  /// than the parent's current main head.
-  Future<BehindInfo?> behindInfo(int recipeId) async {
+  /// than the parent's current main head, unless the user rejected that
+  /// parent version. With [includeRejected] a rejected update is returned too,
+  /// marked [BehindInfo.rejected].
+  Future<BehindInfo?> behindInfo(
+    int recipeId, {
+    bool includeRejected = false,
+  }) async {
     final r = await _recipe(recipeId);
     if (r.parentRecipeId == null) return null;
     final head = await mainHead(recipeId);
     final parentHead = await mainHead(r.parentRecipeId!);
     if (head == null || parentHead == null) return null;
     if (head.basedOnVersionId == parentHead.id) return null;
+    final rejected = r.rejectedParentVersionId == parentHead.id;
+    if (rejected && !includeRejected) return null;
     final from = head.basedOnVersionId == null
         ? null
         : await versionRow(head.basedOnVersionId!);
@@ -207,6 +222,7 @@ class VersionDao extends DatabaseAccessor<AppDatabase> with _$VersionDaoMixin {
       fromNumber: from?.number ?? 0,
       toVersionId: parentHead.id,
       toNumber: parentHead.number,
+      rejected: rejected,
     );
   }
 
@@ -432,6 +448,29 @@ class VersionDao extends DatabaseAccessor<AppDatabase> with _$VersionDaoMixin {
       steps: own.steps.where((s) => !dropStepIds.contains(s.id)).toList(),
     );
     await _moveHead(r.mainBranchId!, id);
+    await _setRejected(recipeId, null);
     return id;
   });
+
+  /// Reject the parent's current main version: the recipe keeps resolving
+  /// against the version it is built on and is no longer Behind until the
+  /// parent's main moves on again. Nothing is written to the recipe's
+  /// history. Returns the rejected parent version id.
+  Future<int> rejectParentUpdate(int recipeId) => transaction(() async {
+    final info = await behindInfo(recipeId, includeRejected: true);
+    if (info == null) {
+      throw StateError('Up to date with its parent; nothing to reject');
+    }
+    await _setRejected(recipeId, info.toVersionId);
+    return info.toVersionId;
+  });
+
+  /// Undo [rejectParentUpdate]: the recipe is Behind again.
+  Future<void> clearRejectedUpdate(int recipeId) =>
+      _setRejected(recipeId, null);
+
+  Future<void> _setRejected(int recipeId, int? versionId) =>
+      (update(recipes)..where((r) => r.id.equals(recipeId))).write(
+        RecipesCompanion(rejectedParentVersionId: Value(versionId)),
+      );
 }

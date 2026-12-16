@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../data/database.dart';
 import '../state/providers.dart';
+import '../state/settings.dart';
+import 'accept_update_screen.dart';
 import 'format.dart';
 import 'bake_screens.dart';
 import 'tags_screen.dart';
+import 'variation_tile.dart';
 import 'widgets.dart';
 
 /// The resolved recipe for the current main head (or the selected branch).
@@ -18,8 +20,11 @@ class RecipeDetailScreen extends ConsumerStatefulWidget {
   ConsumerState<RecipeDetailScreen> createState() => _RecipeDetailScreenState();
 }
 
+/// The switch under the actions.
+enum _Tab { ingredients, method, variations }
+
 class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
-  RecipePart _part = RecipePart.ingredients;
+  _Tab _tab = _Tab.ingredients;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +33,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     return Scaffold(
       appBar: AppBar(
         actions: [
-          if (v != null && v.isMaster) _FavouriteButton(recipe: v.recipe),
+          if (v != null) FavouriteStar(recipe: v.recipe),
           if (v != null) _Menu(view: v),
         ],
       ),
@@ -43,51 +48,46 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             ),
             const SizedBox(height: 8),
             _Actions(view: v),
-            if (v.variations.isNotEmpty) _Variations(view: v),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: SegmentedButton<RecipePart>(
+              child: SegmentedButton<_Tab>(
                 showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(
-                    value: RecipePart.ingredients,
+                segments: [
+                  const ButtonSegment(
+                    value: _Tab.ingredients,
                     label: Text('Ingredients'),
                   ),
-                  ButtonSegment(
-                    value: RecipePart.method,
+                  const ButtonSegment(
+                    value: _Tab.method,
                     label: Text('Method'),
                   ),
+                  if (v.variations.isNotEmpty)
+                    ButtonSegment(
+                      value: _Tab.variations,
+                      label: Text('Variations (${v.variations.length})'),
+                    ),
                 ],
-                selected: {_part},
-                onSelectionChanged: (s) => setState(() => _part = s.single),
+                selected: {
+                  _tab == _Tab.variations && v.variations.isEmpty
+                      ? _Tab.ingredients
+                      : _tab,
+                },
+                onSelectionChanged: (s) => setState(() => _tab = s.single),
               ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: ResolvedRecipeView(resolved: v.resolved, part: _part),
+              child: _tab == _Tab.variations && v.variations.isNotEmpty
+                  ? _Variations(view: v)
+                  : ResolvedRecipeView(
+                      resolved: v.resolved,
+                      part: _tab == _Tab.method
+                          ? RecipePart.method
+                          : RecipePart.ingredients,
+                    ),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _FavouriteButton extends ConsumerWidget {
-  const _FavouriteButton({required this.recipe});
-  final RecipeRow recipe;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final fav = recipe.favourite;
-    return IconButton(
-      tooltip: fav ? 'Remove from favourites' : 'Add to favourites',
-      icon: Icon(fav ? Icons.star : Icons.star_border),
-      color: fav ? Theme.of(context).colorScheme.primary : null,
-      onPressed: () => guarded(
-        context,
-        () =>
-            ref.read(databaseProvider).recipeDao.setFavourite(recipe.id, !fav),
       ),
     );
   }
@@ -191,16 +191,46 @@ class _Header extends ConsumerWidget {
             padding: const EdgeInsets.only(top: 8),
             child: Text(v.head.message!, style: theme.textTheme.bodySmall),
           ),
-        if (!v.isMaster)
+        if (!v.isMaster) ...[
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              v.resolved.chain.map((c) => c.label).join(' → '),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: () => context.push('/recipe/${v.parent!.id}'),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.subdirectory_arrow_right,
+                      size: 16,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Variation of ${v.parent!.name}',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right,
+                      size: 18,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
+          Text(
+            v.resolved.chain.map((c) => c.label).join(' → '),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
         if (!v.onMain)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -211,43 +241,7 @@ class _Header extends ConsumerWidget {
               ),
             ),
           ),
-        if (v.behind != null)
-          Card(
-            color: theme.colorScheme.tertiaryContainer,
-            margin: const EdgeInsets.only(top: 12),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.update),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          v.behind!.label,
-                          style: theme.textTheme.titleSmall,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${v.recipe.name} still resolves against the old version until you accept.',
-                  ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: () =>
-                          context.push('/recipe/${v.recipe.id}/accept'),
-                      child: const Text('Review'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+        if (v.behind != null) _UpdateCard(view: v),
         const SizedBox(height: 16),
         SizedBox(
           width: double.infinity,
@@ -374,7 +368,7 @@ class _Actions extends ConsumerWidget {
           _ActionButton(
             icon: Icons.account_tree_outlined,
             label: 'Variation',
-            onPressed: () => _newVariation(context, ref),
+            onPressed: () => newVariation(context, ref, v),
           ),
           _ActionButton(
             icon: Icons.list_alt,
@@ -390,86 +384,136 @@ class _Actions extends ConsumerWidget {
       ),
     );
   }
-
-  Future<void> _newVariation(BuildContext context, WidgetRef ref) async {
-    final name = await promptText(
-      context,
-      title: 'New variation of ${view.recipe.name}',
-      label: 'Name',
-      action: 'Create',
-    );
-    if (name == null || !context.mounted) return;
-    final id = await guarded(
-      context,
-      () => ref
-          .read(databaseProvider)
-          .recipeDao
-          .createVariation(parentRecipeId: view.recipe.id, name: name),
-    );
-    if (id != null && context.mounted) context.push('/recipe/$id');
-  }
 }
 
-class _Variations extends StatelessWidget {
+/// Asks for a name, creates a variation of [view]'s recipe and opens it.
+Future<void> newVariation(
+  BuildContext context,
+  WidgetRef ref,
+  RecipeView view,
+) async {
+  final name = await promptText(
+    context,
+    title: 'New variation of ${view.recipe.name}',
+    label: 'Name',
+    action: 'Create',
+  );
+  if (name == null || !context.mounted) return;
+  final id = await guarded(
+    context,
+    () => ref
+        .read(databaseProvider)
+        .recipeDao
+        .createVariation(parentRecipeId: view.recipe.id, name: name),
+  );
+  if (id != null && context.mounted) context.push('/recipe/$id');
+}
+
+/// The Variations tab: every variation below this recipe, nested, with
+/// what each one changes.
+class _Variations extends ConsumerWidget {
   const _Variations({required this.view});
   final RecipeView view;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final units =
+        ref.watch(settingsProvider).value?.unitSystem ?? UnitSystem.metric;
+    final depth = view.node?.depth ?? 0;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-          child: Text('Variations', style: theme.textTheme.titleSmall),
-        ),
-        SizedBox(
-          height: 60,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            children: [
-              for (final c in view.variations)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    onPressed: () => context.push('/recipe/${c.id}'),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          c.name + (c.archived ? ' (archived)' : ''),
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: 2),
-                        if (c.behindLabel != null)
-                          Badge2(c.behindLabel!, warning: true)
-                        else
-                          Text(
-                            [
-                              if (c.headNumber != null) 'v${c.headNumber}',
-                              if (c.lastRating != null) '★ ${c.lastRating}',
-                            ].join(' · '),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
+        for (final n in view.variations)
+          VariationTile(node: n, indent: n.depth - depth - 1, units: units),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => newVariation(context, ref, view),
+            icon: const Icon(Icons.add),
+            label: Text('New variation of ${view.recipe.name}'),
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Parent update notice: Behind (Review, Reject) or rejected (Review, Undo).
+class _UpdateCard extends ConsumerWidget {
+  const _UpdateCard({required this.view});
+  final RecipeView view;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final v = view;
+    final b = v.behind!;
+    final rejected = b.rejected;
+    return Card(
+      color: rejected
+          ? theme.colorScheme.surfaceContainerHighest
+          : theme.colorScheme.tertiaryContainer,
+      margin: const EdgeInsets.only(top: 12),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(rejected ? Icons.block : Icons.update),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    rejected ? b.rejectedLabel : b.label,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              rejected
+                  ? '${v.recipe.name} stays on ${b.parentName} v${b.fromNumber}. '
+                        'The next change to ${b.parentName} will show here again.'
+                  : '${v.recipe.name} still resolves against the old version until you accept.',
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                if (rejected)
+                  TextButton(
+                    onPressed: () => guarded(
+                      context,
+                      () => ref
+                          .read(databaseProvider)
+                          .versionDao
+                          .clearRejectedUpdate(v.recipe.id),
+                    ),
+                    child: const Text('Undo reject'),
+                  )
+                else
+                  TextButton(
+                    onPressed: () => rejectUpdate(
+                      context,
+                      ref,
+                      v.recipe.id,
+                      v.recipe.name,
+                      b,
+                    ),
+                    child: const Text('Reject'),
+                  ),
+                TextButton(
+                  onPressed: () =>
+                      context.push('/recipe/${v.recipe.id}/accept'),
+                  child: const Text('Review'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

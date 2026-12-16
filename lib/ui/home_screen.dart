@@ -8,6 +8,7 @@ import '../state/providers.dart';
 import '../state/recipe_groups.dart';
 import '../state/settings.dart';
 import 'format.dart';
+import 'variation_tile.dart';
 import 'widgets.dart';
 
 /// Recipe list: search, filter chips (favourites, groups), one compact row
@@ -169,7 +170,7 @@ class _RecipeList extends ConsumerWidget {
     bool isExpanded(int id) => choices[id] ?? auto.contains(id);
     final sectioned =
         filter is AllFilter && query.trim().isEmpty && sort == HomeSort.az;
-    final favourites = nodes.where((n) => n.favourite).length;
+    final favourites = favouriteNodes(nodes).length;
 
     Widget row(RecipeNode n) =>
         _MasterRow(node: n, sort: sort, expanded: isExpanded(n.recipe.id));
@@ -273,7 +274,7 @@ class _RecipeList extends ConsumerWidget {
               query.trim().isNotEmpty
                   ? 'No recipes match "${query.trim()}".'
                   : filter is FavouritesFilter
-                  ? 'Tap the star on a recipe to add it here.'
+                  ? 'Tap the star on a recipe or variation to add it here.'
                   : 'No recipes here.',
               textAlign: TextAlign.center,
             ),
@@ -425,12 +426,12 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-/// "v3 · ★ 8" plus kcal/protein for masters.
-String _meta(RecipeNode n, {bool nutrition = true, String? lead}) => [
+/// "v3 · ★ 8 · 420 kcal · 32 g protein".
+String _meta(RecipeNode n, {String? lead}) => [
   ?lead,
   if (n.headNumber != null) 'v${n.headNumber}',
   if (n.lastRating != null) '★ ${n.lastRating}',
-  if (nutrition) ?formatNutrition(n.recipe.calories, n.recipe.protein),
+  ?formatNutrition(n.recipe.calories, n.recipe.protein),
 ].join(' · ');
 
 /// "Cooked 3 days ago" for the Recently cooked sort.
@@ -472,10 +473,8 @@ String cookedLabel(int? bakedAt, DateTime now) {
 
 final _schemes = <(Color, Brightness), ColorScheme>{};
 
-List<RecipeNode> _descendants(RecipeNode n) => [
-  for (final c in n.children) ...[c, ..._descendants(c)],
-];
-
+/// A top-level row: a master, or a starred variation in Favourites. Its
+/// variations fold underneath.
 class _MasterRow extends ConsumerWidget {
   const _MasterRow({
     required this.node,
@@ -491,10 +490,14 @@ class _MasterRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final r = node.recipe;
-    final (bg, fg) = _categoryColors(context, r.category);
-    final variations = _descendants(node);
+    final (bg, fg) = _categoryColors(context, node.familyCategory);
+    final variations = node.descendants.toList();
     final behind = variations.where((v) => v.behindLabel != null).length;
-    final fav = node.favourite;
+    final units =
+        ref.watch(settingsProvider).value?.unitSystem ?? UnitSystem.metric;
+    final mutedSmall = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border(
@@ -514,10 +517,12 @@ class _MasterRow extends ConsumerWidget {
                     radius: 20,
                     backgroundColor: bg,
                     foregroundColor: fg,
-                    child: Text(
-                      r.name.isEmpty ? '?' : r.name.characters.first,
-                      style: const TextStyle(fontWeight: FontWeight.w500),
-                    ),
+                    child: node.isMaster
+                        ? Text(
+                            r.name.isEmpty ? '?' : r.name.characters.first,
+                            style: const TextStyle(fontWeight: FontWeight.w500),
+                          )
+                        : const Icon(Icons.account_tree_outlined, size: 20),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -530,6 +535,14 @@ class _MasterRow extends ConsumerWidget {
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodyLarge,
                         ),
+                        if (!node.isMaster)
+                          Text(
+                            'Variation of ${node.parentName}'
+                            '${node.own == null ? '' : ': ${overrideSummaryText(node.own!, node.parentName ?? 'parent', units)}'}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: mutedSmall,
+                          ),
                         Text(
                           _meta(
                             node,
@@ -539,27 +552,17 @@ class _MasterRow extends ConsumerWidget {
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
+                          style: mutedSmall,
                         ),
                       ],
                     ),
                   ),
-                  IconButton(
-                    tooltip: fav
-                        ? 'Remove from favourites'
-                        : 'Add to favourites',
-                    icon: Icon(fav ? Icons.star : Icons.star_border),
-                    color: fav ? theme.colorScheme.primary : null,
-                    onPressed: () => guarded(
-                      context,
-                      () => ref
-                          .read(databaseProvider)
-                          .recipeDao
-                          .setFavourite(r.id, !fav),
+                  if (node.behindLabel != null)
+                    const Padding(
+                      padding: EdgeInsets.only(left: 4),
+                      child: Badge2('Behind', warning: true),
                     ),
-                  ),
+                  FavouriteStar(recipe: r),
                 ],
               ),
             ),
@@ -594,60 +597,20 @@ class _MasterRow extends ConsumerWidget {
             ),
           if (expanded && variations.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.fromLTRB(62, 0, 12, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [for (final v in variations) _VariationRow(node: v)],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _VariationRow extends StatelessWidget {
-  const _VariationRow({required this.node});
-  final RecipeNode node;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final r = node.recipe;
-    return InkWell(
-      onTap: () => context.push('/recipe/${r.id}'),
-      child: Container(
-        margin: EdgeInsets.only(left: 62.0 + (node.depth - 1) * 16),
-        constraints: const BoxConstraints(minHeight: 48),
-        padding: const EdgeInsets.fromLTRB(12, 6, 16, 6),
-        decoration: BoxDecoration(
-          border: Border(
-            left: BorderSide(color: theme.colorScheme.outlineVariant, width: 2),
-          ),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    r.name + (r.archived ? ' (archived)' : ''),
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  Text(
-                    _meta(node, nutrition: false),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                  for (final v in variations)
+                    VariationTile(
+                      node: v,
+                      indent: v.depth - node.depth - 1,
+                      units: units,
                     ),
-                  ),
                 ],
               ),
             ),
-            if (node.behindLabel != null)
-              Badge2(node.behindLabel!, warning: true),
-          ],
-        ),
+        ],
       ),
     );
   }

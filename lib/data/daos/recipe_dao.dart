@@ -20,6 +20,19 @@ class RecipeNode {
   /// The family's tags (set on the master), A–Z. Empty on variations.
   final List<String> tags;
 
+  /// The parent's name; null on a master.
+  final String? parentName;
+
+  /// The family's category key (the master's), on masters and variations.
+  final String? familyCategory;
+
+  /// A variation's main head with its own overrides (what it changes from
+  /// its parent); null on a master.
+  final VersionData? own;
+
+  /// "Rejected Brownie v9" while a rejected parent update is pending.
+  final String? rejectedLabel;
+
   const RecipeNode({
     required this.recipe,
     required this.depth,
@@ -29,10 +42,27 @@ class RecipeNode {
     required this.children,
     this.tags = const [],
     this.lastBakedAt,
+    this.parentName,
+    this.familyCategory,
+    this.own,
+    this.rejectedLabel,
   });
 
-  /// Starred (masters only).
+  bool get isMaster => recipe.parentRecipeId == null;
+
+  /// Starred, on a master or a variation.
   bool get favourite => recipe.favourite;
+
+  /// This node and every node below it, depth first.
+  Iterable<RecipeNode> get selfAndBelow sync* {
+    yield this;
+    for (final c in children) {
+      yield* c.selfAndBelow;
+    }
+  }
+
+  /// Every variation below this node, depth first.
+  Iterable<RecipeNode> get descendants => selfAndBelow.skip(1);
 }
 
 /// Recipes (the inheritance tree) and the ingredient catalogue.
@@ -281,47 +311,95 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
 
   /// Masters as top-level nodes with variations nested under them.
   Future<List<RecipeNode>> tree({bool includeArchived = false}) async {
-    final all = await allRecipes();
-    final versionDao = attachedDatabase.versionDao;
-    final bakeDao = attachedDatabase.bakeDao;
-    final lastRatings = await bakeDao.lastRatingByRecipe();
-    final lastBakes = await bakeDao.lastBakedAtByRecipe();
-    final tagNames = await attachedDatabase.tagDao.tagNamesByRecipe();
-
-    final byParent = <int?, List<RecipeRow>>{};
-    for (final r in all) {
-      if (r.archived && !includeArchived) continue;
-      byParent.putIfAbsent(r.parentRecipeId, () => []).add(r);
-    }
-
-    Future<RecipeNode> build(RecipeRow r, int depth) async {
-      final head = await versionDao.mainHead(r.id);
-      final behind = await versionDao.behindInfo(r.id);
-      final children = [
-        for (final c in byParent[r.id] ?? const <RecipeRow>[])
-          await build(c, depth + 1),
-      ];
-      int? lastBakedAt = lastBakes[r.id];
-      for (final c in children) {
-        final t = c.lastBakedAt;
-        if (t != null && (lastBakedAt == null || t > lastBakedAt)) {
-          lastBakedAt = t;
-        }
-      }
-      return RecipeNode(
-        recipe: r,
-        depth: depth,
-        headNumber: head?.number,
-        lastRating: lastRatings[r.id],
-        behindLabel: behind?.label,
-        tags: tagNames[r.id] ?? const [],
-        children: children,
-        lastBakedAt: lastBakedAt,
-      );
-    }
-
+    final b = await _TreeBuilder.load(this, includeArchived: includeArchived);
     return [
-      for (final r in byParent[null] ?? const <RecipeRow>[]) await build(r, 0),
+      for (final r in b.byParent[null] ?? const <RecipeRow>[])
+        await b.build(r, 0, null, r.category),
     ];
+  }
+
+  /// [id] as a node with every variation below it, archived ones included.
+  /// Depths count from the master.
+  Future<RecipeNode> node(int id) async {
+    final b = await _TreeBuilder.load(this, includeArchived: true);
+    final chain = <RecipeRow>[];
+    RecipeRow? r = b.byId[id];
+    while (r != null) {
+      chain.insert(0, r);
+      r = r.parentRecipeId == null ? null : b.byId[r.parentRecipeId!];
+    }
+    final self = chain.last;
+    final parent = chain.length > 1 ? chain[chain.length - 2] : null;
+    return b.build(self, chain.length - 1, parent?.name, chain.first.category);
+  }
+}
+
+/// Loads what every node needs once, then builds nodes recursively.
+class _TreeBuilder {
+  _TreeBuilder._(this.dao);
+  final RecipeDao dao;
+  final byParent = <int?, List<RecipeRow>>{};
+  final byId = <int, RecipeRow>{};
+  late final Map<int, int> lastRatings;
+  late final Map<int, int> lastBakes;
+  late final Map<int, List<String>> tagNames;
+  late final Map<int, IngredientRow> ingredients;
+
+  static Future<_TreeBuilder> load(
+    RecipeDao dao, {
+    required bool includeArchived,
+  }) async {
+    final b = _TreeBuilder._(dao);
+    final db = dao.attachedDatabase;
+    b.lastRatings = await db.bakeDao.lastRatingByRecipe();
+    b.lastBakes = await db.bakeDao.lastBakedAtByRecipe();
+    b.tagNames = await db.tagDao.tagNamesByRecipe();
+    b.ingredients = await db.versionDao.ingredientMap();
+    for (final r in await dao.allRecipes()) {
+      b.byId[r.id] = r;
+      if (r.archived && !includeArchived) continue;
+      b.byParent.putIfAbsent(r.parentRecipeId, () => []).add(r);
+    }
+    return b;
+  }
+
+  Future<RecipeNode> build(
+    RecipeRow r,
+    int depth,
+    String? parentName,
+    String? category,
+  ) async {
+    final versionDao = dao.attachedDatabase.versionDao;
+    final head = await versionDao.mainHead(r.id);
+    final behind = await versionDao.behindInfo(r.id, includeRejected: true);
+    final children = [
+      for (final c in byParent[r.id] ?? const <RecipeRow>[])
+        await build(c, depth + 1, r.name, category),
+    ];
+    int? lastBakedAt = lastBakes[r.id];
+    for (final c in children) {
+      final t = c.lastBakedAt;
+      if (t != null && (lastBakedAt == null || t > lastBakedAt)) {
+        lastBakedAt = t;
+      }
+    }
+    return RecipeNode(
+      recipe: r,
+      depth: depth,
+      headNumber: head?.number,
+      lastRating: lastRatings[r.id],
+      behindLabel: behind == null || behind.rejected ? null : behind.label,
+      rejectedLabel: behind != null && behind.rejected
+          ? behind.rejectedLabel
+          : null,
+      tags: tagNames[r.id] ?? const [],
+      children: children,
+      lastBakedAt: lastBakedAt,
+      parentName: parentName,
+      familyCategory: category,
+      own: r.parentRecipeId == null || head == null
+          ? null
+          : await versionDao.loadVersion(head.id, ingredientsById: ingredients),
+    );
   }
 }

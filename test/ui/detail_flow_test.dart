@@ -123,6 +123,16 @@ void main() {
         parentRecipeId: brownie,
         name: 'Mint brownie',
       );
+      // Brownie v2, so Mint brownie is Behind.
+      final head = await db.versionDao.loadVersion(
+        (await db.versionDao.mainHead(brownie))!.id,
+      );
+      await db.versionDao.saveEdit(
+        branchId: (await db.recipeDao.recipe(brownie)).mainBranchId!,
+        lines: head.lines,
+        steps: head.steps,
+        message: 'Same again',
+      );
     });
 
     final router = buildRouter();
@@ -156,7 +166,7 @@ void main() {
 
     expect(find.text('Dessert · #Chocolate'), findsOneWidget);
     expect(find.text('Fudgy and dark.'), findsOneWidget);
-    expect(find.text('main · v1'), findsOneWidget);
+    expect(find.text('main · v2'), findsOneWidget);
     expect(find.text('★ 9'), findsOneWidget);
     expect(find.text('310 kcal'), findsOneWidget);
     expect(find.text('4 g protein'), findsOneWidget);
@@ -170,7 +180,7 @@ void main() {
     ]) {
       expect(find.text(a), findsOneWidget, reason: a);
     }
-    expect(find.text('Variations'), findsOneWidget);
+    expect(find.text('Variations (1)'), findsOneWidget);
 
     // Ingredients first; the switch shows the method instead.
     expect(find.text('150 g'), findsOneWidget);
@@ -182,29 +192,67 @@ void main() {
     expect(find.text('150 g'), findsNothing);
 
     // Favourite from the detail screen.
-    await tester.tap(find.byTooltip('Add to favourites'));
+    await tester.tap(find.byTooltip('Add Brownie to favourites'));
     await settle();
     expect(
       (await tester.runAsync(() => db.recipeDao.recipe(brownie)))!.favourite,
       isTrue,
     );
-    expect(find.byTooltip('Remove from favourites'), findsOneWidget);
+    expect(find.byTooltip('Remove Brownie from favourites'), findsOneWidget);
 
     // Branch chip opens the branch sheet.
-    await tester.tap(find.text('main · v1'));
+    await tester.tap(find.text('main · v2'));
     await settle();
     expect(find.text('Branch'), findsOneWidget);
     await tester.tapAt(const Offset(200, 40)); // dismiss
     await settle();
 
-    // A variation: no star, Preview with… in the menu.
-    await tester.ensureVisible(find.text('Mint brownie'));
+    // The Variations tab lists them with what they change.
+    await tester.ensureVisible(find.text('Variations (1)'));
+    await tester.tap(find.text('Variations (1)'));
+    await settle();
+    expect(find.text('Same as Brownie'), findsOneWidget);
+    expect(find.text('Behind Brownie v1 → v2'), findsOneWidget);
+    expect(find.text('New variation of Brownie'), findsOneWidget);
+    await _shot(tester, 'detail-2-variations');
+
+    // Star a variation from its tile.
+    await tester.tap(find.byTooltip('Add Mint brownie to favourites'));
+    await settle();
+    final mint = (await tester.runAsync(
+      () async => (await db.recipeDao.childrenOf(brownie)).single,
+    ))!;
+    expect(mint.favourite, isTrue);
+
+    // A variation page: star, link to its parent, Preview with… in the menu.
     await tester.tap(find.text('Mint brownie'));
     await settle();
     expect(find.text('Brownie v1 → Mint brownie v1'), findsOneWidget);
-    expect(find.byTooltip('Add to favourites'), findsNothing);
-    expect(find.byTooltip('Remove from favourites'), findsNothing);
-    expect(find.text('Variations'), findsNothing);
+    expect(find.text('Variation of Brownie'), findsOneWidget);
+    expect(
+      find.byTooltip('Remove Mint brownie from favourites'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Variations ('), findsNothing);
+
+    // Reject the parent update, then undo.
+    expect(find.text('Behind Brownie v1 → v2'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Reject'));
+    await settle();
+    expect(find.text('Reject Brownie v2?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Reject'));
+    await settle();
+    expect(find.text('Rejected Brownie v2'), findsWidgets);
+    expect(find.text('Behind Brownie v1 → v2'), findsNothing);
+    expect(
+      (await tester.runAsync(() => db.versionDao.behindInfo(mint.id))),
+      isNull,
+    );
+    await _shot(tester, 'detail-3-rejected');
+    await tester.tap(find.text('Undo reject'));
+    await settle();
+    expect(find.text('Behind Brownie v1 → v2'), findsOneWidget);
+
     await tester.tap(find.byType(PopupMenuButton<String>));
     await settle();
     expect(find.text('Preview with…'), findsOneWidget);

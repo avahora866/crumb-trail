@@ -160,5 +160,32 @@ void main() {
       );
       expect(applyFilter(groups, all, const GroupFilter('Gone')), isEmpty);
     });
+
+    test('favourites list starred variations as rows of their own', () {
+      final masters = [
+        node(
+          'Brownie',
+          children: [
+            node('Oat brownie', depth: 1, favourite: true),
+            node(
+              'Plain',
+              depth: 1,
+              children: [node('Plain vegan', depth: 2, favourite: true)],
+            ),
+          ],
+        ),
+        node('Toast', favourite: true),
+      ];
+      expect(names(favouriteNodes(masters)), [
+        'Oat brownie',
+        'Plain vegan',
+        'Toast',
+      ]);
+      expect(names(applyFilter(const [], masters, const FavouritesFilter())), [
+        'Oat brownie',
+        'Plain vegan',
+        'Toast',
+      ]);
+    });
   });
 }

@@ -135,17 +135,22 @@ class GroupFilter extends HomeFilter {
   int get hashCode => title.hashCode;
 }
 
-/// The masters [filter] keeps: all, the starred ones, or one group's.
+/// Every starred recipe, masters and variations, depth first.
+List<RecipeNode> favouriteNodes(List<RecipeNode> masters) => [
+  for (final m in masters)
+    for (final n in m.selfAndBelow)
+      if (n.favourite) n,
+];
+
+/// The rows [filter] keeps: all masters, every starred recipe (a starred
+/// variation is a row of its own), or one group's masters.
 List<RecipeNode> applyFilter(
   List<RecipeGroup> groups,
   List<RecipeNode> masters,
   HomeFilter filter,
 ) => switch (filter) {
   AllFilter() => masters,
-  FavouritesFilter() => [
-    for (final m in masters)
-      if (m.favourite) m,
-  ],
+  FavouritesFilter() => favouriteNodes(masters),
   GroupFilter(:final title) =>
     groups.where((g) => g.title == title).firstOrNull?.nodes ?? const [],
 };

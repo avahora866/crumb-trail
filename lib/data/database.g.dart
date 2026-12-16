@@ -1351,6 +1351,17 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, RecipeRow> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _rejectedParentVersionIdMeta =
+      const VerificationMeta('rejectedParentVersionId');
+  @override
+  late final GeneratedColumn<int> rejectedParentVersionId =
+      GeneratedColumn<int>(
+        'rejected_parent_version_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1364,6 +1375,7 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, RecipeRow> {
     protein,
     category,
     favourite,
+    rejectedParentVersionId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1453,6 +1465,15 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, RecipeRow> {
         favourite.isAcceptableOrUnknown(data['favourite']!, _favouriteMeta),
       );
     }
+    if (data.containsKey('rejected_parent_version_id')) {
+      context.handle(
+        _rejectedParentVersionIdMeta,
+        rejectedParentVersionId.isAcceptableOrUnknown(
+          data['rejected_parent_version_id']!,
+          _rejectedParentVersionIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1506,6 +1527,10 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, RecipeRow> {
         DriftSqlType.bool,
         data['${effectivePrefix}favourite'],
       )!,
+      rejectedParentVersionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rejected_parent_version_id'],
+      ),
     );
   }
 
@@ -1537,8 +1562,14 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
   /// [RecipeCategory] name; set on masters only. Added in schema 5.
   final String? category;
 
-  /// Starred on the home screen; set on masters only. Added in schema 7.
+  /// Starred on the home screen (masters and variations). Added in schema 7.
   final bool favourite;
+
+  /// The parent's main version whose update the user rejected: while the
+  /// parent's main head is this version, the recipe is not Behind. Plain
+  /// integer (no foreign key) so it can be dropped in migration tests. Added
+  /// in schema 8.
+  final int? rejectedParentVersionId;
   const RecipeRow({
     required this.id,
     required this.name,
@@ -1551,6 +1582,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     this.protein,
     this.category,
     required this.favourite,
+    this.rejectedParentVersionId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1578,6 +1610,11 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
       map['category'] = Variable<String>(category);
     }
     map['favourite'] = Variable<bool>(favourite);
+    if (!nullToAbsent || rejectedParentVersionId != null) {
+      map['rejected_parent_version_id'] = Variable<int>(
+        rejectedParentVersionId,
+      );
+    }
     return map;
   }
 
@@ -1606,6 +1643,9 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
           ? const Value.absent()
           : Value(category),
       favourite: Value(favourite),
+      rejectedParentVersionId: rejectedParentVersionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rejectedParentVersionId),
     );
   }
 
@@ -1626,6 +1666,9 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
       protein: serializer.fromJson<double?>(json['protein']),
       category: serializer.fromJson<String?>(json['category']),
       favourite: serializer.fromJson<bool>(json['favourite']),
+      rejectedParentVersionId: serializer.fromJson<int?>(
+        json['rejectedParentVersionId'],
+      ),
     );
   }
   @override
@@ -1643,6 +1686,9 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
       'protein': serializer.toJson<double?>(protein),
       'category': serializer.toJson<String?>(category),
       'favourite': serializer.toJson<bool>(favourite),
+      'rejectedParentVersionId': serializer.toJson<int?>(
+        rejectedParentVersionId,
+      ),
     };
   }
 
@@ -1658,6 +1704,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     Value<double?> protein = const Value.absent(),
     Value<String?> category = const Value.absent(),
     bool? favourite,
+    Value<int?> rejectedParentVersionId = const Value.absent(),
   }) => RecipeRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -1672,6 +1719,9 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     protein: protein.present ? protein.value : this.protein,
     category: category.present ? category.value : this.category,
     favourite: favourite ?? this.favourite,
+    rejectedParentVersionId: rejectedParentVersionId.present
+        ? rejectedParentVersionId.value
+        : this.rejectedParentVersionId,
   );
   RecipeRow copyWithCompanion(RecipesCompanion data) {
     return RecipeRow(
@@ -1692,6 +1742,9 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
       protein: data.protein.present ? data.protein.value : this.protein,
       category: data.category.present ? data.category.value : this.category,
       favourite: data.favourite.present ? data.favourite.value : this.favourite,
+      rejectedParentVersionId: data.rejectedParentVersionId.present
+          ? data.rejectedParentVersionId.value
+          : this.rejectedParentVersionId,
     );
   }
 
@@ -1708,7 +1761,8 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
           ..write('calories: $calories, ')
           ..write('protein: $protein, ')
           ..write('category: $category, ')
-          ..write('favourite: $favourite')
+          ..write('favourite: $favourite, ')
+          ..write('rejectedParentVersionId: $rejectedParentVersionId')
           ..write(')'))
         .toString();
   }
@@ -1726,6 +1780,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     protein,
     category,
     favourite,
+    rejectedParentVersionId,
   );
   @override
   bool operator ==(Object other) =>
@@ -1741,7 +1796,8 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
           other.calories == this.calories &&
           other.protein == this.protein &&
           other.category == this.category &&
-          other.favourite == this.favourite);
+          other.favourite == this.favourite &&
+          other.rejectedParentVersionId == this.rejectedParentVersionId);
 }
 
 class RecipesCompanion extends UpdateCompanion<RecipeRow> {
@@ -1756,6 +1812,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
   final Value<double?> protein;
   final Value<String?> category;
   final Value<bool> favourite;
+  final Value<int?> rejectedParentVersionId;
   const RecipesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -1768,6 +1825,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     this.protein = const Value.absent(),
     this.category = const Value.absent(),
     this.favourite = const Value.absent(),
+    this.rejectedParentVersionId = const Value.absent(),
   });
   RecipesCompanion.insert({
     this.id = const Value.absent(),
@@ -1781,6 +1839,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     this.protein = const Value.absent(),
     this.category = const Value.absent(),
     this.favourite = const Value.absent(),
+    this.rejectedParentVersionId = const Value.absent(),
   }) : name = Value(name),
        createdAt = Value(createdAt);
   static Insertable<RecipeRow> custom({
@@ -1795,6 +1854,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     Expression<double>? protein,
     Expression<String>? category,
     Expression<bool>? favourite,
+    Expression<int>? rejectedParentVersionId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1808,6 +1868,8 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
       if (protein != null) 'protein': protein,
       if (category != null) 'category': category,
       if (favourite != null) 'favourite': favourite,
+      if (rejectedParentVersionId != null)
+        'rejected_parent_version_id': rejectedParentVersionId,
     });
   }
 
@@ -1823,6 +1885,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     Value<double?>? protein,
     Value<String?>? category,
     Value<bool>? favourite,
+    Value<int?>? rejectedParentVersionId,
   }) {
     return RecipesCompanion(
       id: id ?? this.id,
@@ -1836,6 +1899,8 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
       protein: protein ?? this.protein,
       category: category ?? this.category,
       favourite: favourite ?? this.favourite,
+      rejectedParentVersionId:
+          rejectedParentVersionId ?? this.rejectedParentVersionId,
     );
   }
 
@@ -1875,6 +1940,11 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     if (favourite.present) {
       map['favourite'] = Variable<bool>(favourite.value);
     }
+    if (rejectedParentVersionId.present) {
+      map['rejected_parent_version_id'] = Variable<int>(
+        rejectedParentVersionId.value,
+      );
+    }
     return map;
   }
 
@@ -1891,7 +1961,8 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
           ..write('calories: $calories, ')
           ..write('protein: $protein, ')
           ..write('category: $category, ')
-          ..write('favourite: $favourite')
+          ..write('favourite: $favourite, ')
+          ..write('rejectedParentVersionId: $rejectedParentVersionId')
           ..write(')'))
         .toString();
   }

@@ -141,7 +141,14 @@ void main() {
     await settle();
     expect(find.text('Mint brownie'), findsOneWidget);
     expect(find.text('Mint choc chip'), findsOneWidget);
+    // Each variation says what it changes; nested ones name their parent.
+    expect(find.text('Same as Brownie'), findsOneWidget);
+    expect(find.text('Variation of Mint brownie'), findsOneWidget);
+    expect(find.text('Same as Mint brownie'), findsOneWidget);
     await _shot(tester, 'home-1-list');
+    // Star a variation from its row.
+    await tester.tap(find.byTooltip('Add Mint choc chip to favourites'));
+    await settle();
     await tester.tap(find.text('2 variations'));
     await settle();
     expect(find.text('Mint brownie'), findsNothing);
@@ -180,7 +187,7 @@ void main() {
               of: find.text('Latte'),
               matching: find.byType(Row),
             ),
-            matching: find.byTooltip('Add to favourites'),
+            matching: find.byTooltip('Add Latte to favourites'),
           )
           .first,
     );
@@ -191,14 +198,22 @@ void main() {
     );
     await tester.tap(find.text('Favourites'));
     await settle();
-    expect(find.text('1 recipe'), findsOneWidget);
+    // Starred variations are rows of their own.
+    expect(find.text('2 recipes'), findsOneWidget);
     expect(find.text('Latte'), findsOneWidget);
+    expect(find.text('Mint choc chip'), findsOneWidget);
+    expect(
+      find.text('Variation of Mint brownie: Same as Mint brownie'),
+      findsOneWidget,
+    );
     expect(find.text('Brownie'), findsNothing);
     await _shot(tester, 'home-2-favourites');
-    await tester.tap(find.byTooltip('Remove from favourites'));
+    await tester.tap(find.byTooltip('Remove Latte from favourites'));
+    await settle();
+    await tester.tap(find.byTooltip('Remove Mint choc chip from favourites'));
     await settle();
     expect(
-      find.text('Tap the star on a recipe to add it here.'),
+      find.text('Tap the star on a recipe or variation to add it here.'),
       findsOneWidget,
     );
 
