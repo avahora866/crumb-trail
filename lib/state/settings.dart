@@ -8,27 +8,34 @@ enum UnitSystem { metric, imperial }
 /// How the home screen groups recipe cards.
 enum HomeGrouping { category, tag }
 
+/// How the home screen orders recipes.
+enum HomeSort { az, recent, rating }
+
 /// Small app preferences kept in a JSON file next to the database (outside
 /// the recipe schema, so a backup import does not change them).
 class AppSettings {
   final UnitSystem unitSystem;
   final DateTime? lastExportAt;
   final HomeGrouping homeGrouping;
+  final HomeSort homeSort;
 
   const AppSettings({
     this.unitSystem = UnitSystem.metric,
     this.lastExportAt,
     this.homeGrouping = HomeGrouping.category,
+    this.homeSort = HomeSort.az,
   });
 
   AppSettings copyWith({
     UnitSystem? unitSystem,
     DateTime? lastExportAt,
     HomeGrouping? homeGrouping,
+    HomeSort? homeSort,
   }) => AppSettings(
     unitSystem: unitSystem ?? this.unitSystem,
     lastExportAt: lastExportAt ?? this.lastExportAt,
     homeGrouping: homeGrouping ?? this.homeGrouping,
+    homeSort: homeSort ?? this.homeSort,
   );
 
   /// True when the last export is more than 30 days old (or never happened).
@@ -38,6 +45,7 @@ class AppSettings {
   Map<String, Object?> toJson() => {
     'unitSystem': unitSystem.name,
     'homeGrouping': homeGrouping.name,
+    'homeSort': homeSort.name,
     if (lastExportAt != null)
       'lastExportAt': lastExportAt!.millisecondsSinceEpoch,
   };
@@ -51,6 +59,7 @@ class AppSettings {
     homeGrouping:
         HomeGrouping.values.asNameMap()[j['homeGrouping']] ??
         HomeGrouping.category,
+    homeSort: HomeSort.values.asNameMap()[j['homeSort']] ?? HomeSort.az,
   );
 }
 

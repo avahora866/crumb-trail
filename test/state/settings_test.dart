@@ -55,4 +55,14 @@ void main() {
       isTrue,
     );
   });
+
+  test('homeSort round-trips and defaults to az', () {
+    final s = const AppSettings().copyWith(homeSort: HomeSort.recent);
+    expect(AppSettings.fromJson(s.toJson()).homeSort, HomeSort.recent);
+    expect(AppSettings.fromJson(const {}).homeSort, HomeSort.az);
+    expect(
+      AppSettings.fromJson(const {'homeSort': 'nope'}).homeSort,
+      HomeSort.az,
+    );
+  });
 }
