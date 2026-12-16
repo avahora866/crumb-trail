@@ -429,13 +429,33 @@ void main() {
       reason: 'notes shown',
     );
     await _shot(tester, '7-bakes');
-    await tester.longPress(find.textContaining('Perfect'));
+    // Compare button: checkboxes, tick two, compare.
+    expect(find.byType(Checkbox), findsNothing);
+    await tester.tap(find.widgetWithText(TextButton, 'Compare'));
+    await settle();
+    expect(find.text('Tick two bakes to compare.'), findsOneWidget);
+    expect(find.byType(Checkbox), findsNWidgets(2));
+    expect(find.text('Compare these 2'), findsNothing);
+    await tester.tap(find.textContaining('Perfect'));
     await settle();
     await tester.tap(find.textContaining('Slightly dry'));
     await settle();
-    await tester.tap(find.text('Compare'));
+    await _shot(tester, '7b-bakes-compare');
+    await tester.tap(find.text('Compare these 2'));
     await settle();
     expect(find.text('★ 7/10'), findsOneWidget);
     await _shot(tester, '8-compare');
+    router.pop();
+    await settle();
+    // Cancel leaves compare mode; long-press still starts it.
+    await tester.tap(find.text('Cancel'));
+    await settle();
+    expect(find.byType(Checkbox), findsNothing);
+    await tester.longPress(find.textContaining('Perfect'));
+    await settle();
+    expect(find.byType(Checkbox), findsNWidgets(2));
+    await tester.tap(find.textContaining('Slightly dry'));
+    await settle();
+    expect(find.text('Compare these 2'), findsOneWidget);
   });
 }

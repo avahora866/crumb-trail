@@ -56,7 +56,9 @@ on the phone: there is no account and no server.
   version you're viewing, and freezes the fully resolved recipe, so later changes never
   rewrite what a past rating refers to.
 - **Compare.** Any two versions, two bakes, or a version and a preview, side by side with
-  added, removed and changed lines highlighted.
+  added, removed and changed lines highlighted. In the bake log, **Compare** shows a
+  checkbox on each bake: tick two and tap **Compare these 2** (a long-press on a bake
+  also starts it; **Cancel** leaves).
 - **Cooking mode.** "Start cooking" opens a full-screen, step-by-step view that keeps
   the screen on: an ingredient checklist with scaling (½× to 3×), then one large step per
   page with the amounts it uses. Times in a step ("bake 25–30 minutes") get a one-tap
