@@ -255,6 +255,7 @@ void main() {
     raw.execute('ALTER TABLE recipe DROP COLUMN description');
     raw.execute('ALTER TABLE recipe DROP COLUMN calories');
     raw.execute('ALTER TABLE recipe DROP COLUMN protein');
+    raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
     raw.execute('PRAGMA user_version = 1');
     raw.close();
 
@@ -285,6 +286,7 @@ void main() {
     raw.execute('DROP TABLE idea');
     raw.execute('ALTER TABLE recipe DROP COLUMN calories');
     raw.execute('ALTER TABLE recipe DROP COLUMN protein');
+    raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
     raw.execute('PRAGMA user_version = 2');
     raw.close();
 
@@ -310,6 +312,7 @@ void main() {
     raw.execute('ALTER TABLE recipe DROP COLUMN category');
     raw.execute('DROP TABLE idea_tag');
     raw.execute('DROP TABLE idea');
+    raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
     raw.execute('PRAGMA user_version = 3');
     raw.close();
 
@@ -332,6 +335,7 @@ void main() {
     raw.execute('DROP TABLE recipe_tag_name');
     raw.execute('ALTER TABLE recipe DROP COLUMN category');
     raw.execute('ALTER TABLE idea DROP COLUMN link');
+    raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
     raw.execute('PRAGMA user_version = 4');
     raw.close();
 
@@ -355,6 +359,7 @@ void main() {
     await fresh.close();
     final raw = sqlite.sqlite3.open(path);
     raw.execute('ALTER TABLE idea DROP COLUMN link');
+    raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
     raw.execute('PRAGMA user_version = 5');
     raw.close();
 
@@ -368,6 +373,25 @@ void main() {
       tags: [],
     );
     expect((await upgraded.ideaDao.idea(id)).row.link, 'https://example.com');
+    await upgraded.close();
+  });
+
+  test('a schema 6 database is upgraded with favourites', () async {
+    final dir = await Directory.systemTemp.createTemp('crumb_mig');
+    addTearDown(() => dir.delete(recursive: true));
+    final path = '${dir.path}/old.sqlite';
+    final fresh = AppDatabase(NativeDatabase(File(path)));
+    final id = await fresh.recipeDao.createMaster(name: 'Toast');
+    await fresh.close();
+    final raw = sqlite.sqlite3.open(path);
+    raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
+    raw.execute('PRAGMA user_version = 6');
+    raw.close();
+
+    final upgraded = AppDatabase(NativeDatabase(File(path)));
+    expect((await upgraded.recipeDao.recipe(id)).favourite, isFalse);
+    await upgraded.recipeDao.setFavourite(id, true);
+    expect((await upgraded.recipeDao.recipe(id)).favourite, isTrue);
     await upgraded.close();
   });
 

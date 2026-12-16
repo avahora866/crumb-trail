@@ -34,7 +34,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Bumped with every migration; also written to SQLite's user_version, which
   /// backup import checks before replacing the database.
-  static const currentSchemaVersion = 6;
+  static const currentSchemaVersion = 7;
 
   final int Function() _clock;
 
@@ -67,6 +67,9 @@ class AppDatabase extends _$AppDatabase {
       // Below 4 the idea table was just created with the link column.
       if (from >= 4 && from < 6) {
         await m.addColumn(ideas, ideas.link);
+      }
+      if (from < 7) {
+        await m.addColumn(recipes, recipes.favourite);
       }
     },
     beforeOpen: (details) async {

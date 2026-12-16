@@ -1336,6 +1336,21 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, RecipeRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _favouriteMeta = const VerificationMeta(
+    'favourite',
+  );
+  @override
+  late final GeneratedColumn<bool> favourite = GeneratedColumn<bool>(
+    'favourite',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("favourite" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1348,6 +1363,7 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, RecipeRow> {
     calories,
     protein,
     category,
+    favourite,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1431,6 +1447,12 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, RecipeRow> {
         category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
       );
     }
+    if (data.containsKey('favourite')) {
+      context.handle(
+        _favouriteMeta,
+        favourite.isAcceptableOrUnknown(data['favourite']!, _favouriteMeta),
+      );
+    }
     return context;
   }
 
@@ -1480,6 +1502,10 @@ class $RecipesTable extends Recipes with TableInfo<$RecipesTable, RecipeRow> {
         DriftSqlType.string,
         data['${effectivePrefix}category'],
       ),
+      favourite: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}favourite'],
+      )!,
     );
   }
 
@@ -1510,6 +1536,9 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
 
   /// [RecipeCategory] name; set on masters only. Added in schema 5.
   final String? category;
+
+  /// Starred on the home screen; set on masters only. Added in schema 7.
+  final bool favourite;
   const RecipeRow({
     required this.id,
     required this.name,
@@ -1521,6 +1550,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     this.calories,
     this.protein,
     this.category,
+    required this.favourite,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1547,6 +1577,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     if (!nullToAbsent || category != null) {
       map['category'] = Variable<String>(category);
     }
+    map['favourite'] = Variable<bool>(favourite);
     return map;
   }
 
@@ -1574,6 +1605,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
       category: category == null && nullToAbsent
           ? const Value.absent()
           : Value(category),
+      favourite: Value(favourite),
     );
   }
 
@@ -1593,6 +1625,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
       calories: serializer.fromJson<int?>(json['calories']),
       protein: serializer.fromJson<double?>(json['protein']),
       category: serializer.fromJson<String?>(json['category']),
+      favourite: serializer.fromJson<bool>(json['favourite']),
     );
   }
   @override
@@ -1609,6 +1642,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
       'calories': serializer.toJson<int?>(calories),
       'protein': serializer.toJson<double?>(protein),
       'category': serializer.toJson<String?>(category),
+      'favourite': serializer.toJson<bool>(favourite),
     };
   }
 
@@ -1623,6 +1657,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     Value<int?> calories = const Value.absent(),
     Value<double?> protein = const Value.absent(),
     Value<String?> category = const Value.absent(),
+    bool? favourite,
   }) => RecipeRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -1636,6 +1671,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     calories: calories.present ? calories.value : this.calories,
     protein: protein.present ? protein.value : this.protein,
     category: category.present ? category.value : this.category,
+    favourite: favourite ?? this.favourite,
   );
   RecipeRow copyWithCompanion(RecipesCompanion data) {
     return RecipeRow(
@@ -1655,6 +1691,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
       calories: data.calories.present ? data.calories.value : this.calories,
       protein: data.protein.present ? data.protein.value : this.protein,
       category: data.category.present ? data.category.value : this.category,
+      favourite: data.favourite.present ? data.favourite.value : this.favourite,
     );
   }
 
@@ -1670,7 +1707,8 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
           ..write('description: $description, ')
           ..write('calories: $calories, ')
           ..write('protein: $protein, ')
-          ..write('category: $category')
+          ..write('category: $category, ')
+          ..write('favourite: $favourite')
           ..write(')'))
         .toString();
   }
@@ -1687,6 +1725,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
     calories,
     protein,
     category,
+    favourite,
   );
   @override
   bool operator ==(Object other) =>
@@ -1701,7 +1740,8 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
           other.description == this.description &&
           other.calories == this.calories &&
           other.protein == this.protein &&
-          other.category == this.category);
+          other.category == this.category &&
+          other.favourite == this.favourite);
 }
 
 class RecipesCompanion extends UpdateCompanion<RecipeRow> {
@@ -1715,6 +1755,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
   final Value<int?> calories;
   final Value<double?> protein;
   final Value<String?> category;
+  final Value<bool> favourite;
   const RecipesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -1726,6 +1767,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     this.calories = const Value.absent(),
     this.protein = const Value.absent(),
     this.category = const Value.absent(),
+    this.favourite = const Value.absent(),
   });
   RecipesCompanion.insert({
     this.id = const Value.absent(),
@@ -1738,6 +1780,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     this.calories = const Value.absent(),
     this.protein = const Value.absent(),
     this.category = const Value.absent(),
+    this.favourite = const Value.absent(),
   }) : name = Value(name),
        createdAt = Value(createdAt);
   static Insertable<RecipeRow> custom({
@@ -1751,6 +1794,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     Expression<int>? calories,
     Expression<double>? protein,
     Expression<String>? category,
+    Expression<bool>? favourite,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1763,6 +1807,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
       if (calories != null) 'calories': calories,
       if (protein != null) 'protein': protein,
       if (category != null) 'category': category,
+      if (favourite != null) 'favourite': favourite,
     });
   }
 
@@ -1777,6 +1822,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     Value<int?>? calories,
     Value<double?>? protein,
     Value<String?>? category,
+    Value<bool>? favourite,
   }) {
     return RecipesCompanion(
       id: id ?? this.id,
@@ -1789,6 +1835,7 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
       calories: calories ?? this.calories,
       protein: protein ?? this.protein,
       category: category ?? this.category,
+      favourite: favourite ?? this.favourite,
     );
   }
 
@@ -1825,6 +1872,9 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
     if (category.present) {
       map['category'] = Variable<String>(category.value);
     }
+    if (favourite.present) {
+      map['favourite'] = Variable<bool>(favourite.value);
+    }
     return map;
   }
 
@@ -1840,7 +1890,8 @@ class RecipesCompanion extends UpdateCompanion<RecipeRow> {
           ..write('description: $description, ')
           ..write('calories: $calories, ')
           ..write('protein: $protein, ')
-          ..write('category: $category')
+          ..write('category: $category, ')
+          ..write('favourite: $favourite')
           ..write(')'))
         .toString();
   }

@@ -14,6 +14,9 @@ class RecipeNode {
   final String? behindLabel;
   final List<RecipeNode> children;
 
+  /// Time (ms) of the latest bake of this recipe or any recipe below it.
+  final int? lastBakedAt;
+
   /// The family's tags (set on the master), A–Z. Empty on variations.
   final List<String> tags;
 
@@ -25,7 +28,11 @@ class RecipeNode {
     required this.behindLabel,
     required this.children,
     this.tags = const [],
+    this.lastBakedAt,
   });
+
+  /// Starred (masters only).
+  bool get favourite => recipe.favourite;
 }
 
 /// Recipes (the inheritance tree) and the ingredient catalogue.
@@ -217,6 +224,11 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
         RecipesCompanion(archived: Value(archived)),
       );
 
+  Future<void> setFavourite(int id, bool favourite) =>
+      (update(recipes)..where((r) => r.id.equals(id))).write(
+        RecipesCompanion(favourite: Value(favourite)),
+      );
+
   /// Why a recipe cannot be deleted, or null if it can.
   Future<String?> deleteBlocker(int id) async {
     if ((await childrenOf(id)).isNotEmpty) {
@@ -273,6 +285,7 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
     final versionDao = attachedDatabase.versionDao;
     final bakeDao = attachedDatabase.bakeDao;
     final lastRatings = await bakeDao.lastRatingByRecipe();
+    final lastBakes = await bakeDao.lastBakedAtByRecipe();
     final tagNames = await attachedDatabase.tagDao.tagNamesByRecipe();
 
     final byParent = <int?, List<RecipeRow>>{};
@@ -284,6 +297,17 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
     Future<RecipeNode> build(RecipeRow r, int depth) async {
       final head = await versionDao.mainHead(r.id);
       final behind = await versionDao.behindInfo(r.id);
+      final children = [
+        for (final c in byParent[r.id] ?? const <RecipeRow>[])
+          await build(c, depth + 1),
+      ];
+      int? lastBakedAt = lastBakes[r.id];
+      for (final c in children) {
+        final t = c.lastBakedAt;
+        if (t != null && (lastBakedAt == null || t > lastBakedAt)) {
+          lastBakedAt = t;
+        }
+      }
       return RecipeNode(
         recipe: r,
         depth: depth,
@@ -291,10 +315,8 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
         lastRating: lastRatings[r.id],
         behindLabel: behind?.label,
         tags: tagNames[r.id] ?? const [],
-        children: [
-          for (final c in byParent[r.id] ?? const <RecipeRow>[])
-            await build(c, depth + 1),
-        ],
+        children: children,
+        lastBakedAt: lastBakedAt,
       );
     }
 
