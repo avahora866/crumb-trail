@@ -7,6 +7,7 @@ import '../data/daos/bake_dao.dart';
 import '../data/daos/version_dao.dart';
 import '../data/database.dart';
 import '../domain/models.dart';
+import 'recipe_groups.dart';
 import 'settings.dart';
 
 /// Where the app keeps its files. Overridden in main().
@@ -83,6 +84,38 @@ class BoolNotifier extends Notifier<bool> {
 
 final showArchivedProvider = NotifierProvider<BoolNotifier, bool>(
   BoolNotifier.new,
+);
+
+/// Home search text (kept while the app runs).
+class HomeQuery extends Notifier<String> {
+  @override
+  String build() => '';
+  void set(String q) => state = q;
+}
+
+final homeQueryProvider = NotifierProvider<HomeQuery, String>(HomeQuery.new);
+
+/// The home chip selected (kept while the app runs).
+class HomeFilterNotifier extends Notifier<HomeFilter> {
+  @override
+  HomeFilter build() => const AllFilter();
+  void select(HomeFilter f) => state = f;
+}
+
+final homeFilterProvider = NotifierProvider<HomeFilterNotifier, HomeFilter>(
+  HomeFilterNotifier.new,
+);
+
+/// Masters whose variations are unfolded on home (kept while the app runs).
+class ExpandedRecipes extends Notifier<Set<int>> {
+  @override
+  Set<int> build() => const {};
+  void toggle(int id) =>
+      state = state.contains(id) ? ({...state}..remove(id)) : {...state, id};
+}
+
+final expandedRecipesProvider = NotifierProvider<ExpandedRecipes, Set<int>>(
+  ExpandedRecipes.new,
 );
 
 final treeProvider = FutureProvider((ref) {

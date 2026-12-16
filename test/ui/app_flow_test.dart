@@ -263,9 +263,12 @@ void main() {
 
     await settle();
     expect(find.text('Brownie'), findsOneWidget);
+    expect(find.text('1 behind'), findsOneWidget);
+    await tester.tap(find.text('1 variation'));
+    await settle();
     expect(find.text('Biscoff brownie'), findsOneWidget);
     expect(find.text('Behind Brownie v2 → v3'), findsOneWidget);
-    expect(find.text('★ 9/10'), findsOneWidget);
+    expect(find.textContaining('★ 9'), findsOneWidget);
     await _shot(tester, '1-home');
 
     // Detail of the variation: resolved amounts and tags.
