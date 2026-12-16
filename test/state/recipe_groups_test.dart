@@ -37,9 +37,13 @@ void main() {
       node('Pancakes', category: 'breakfast'),
       node('Future', category: 'brunch'),
       node('Tiramisu', category: 'dessert'),
+      node('Chicken rice bowls', category: 'mealPrepLunch'),
+      node('Overnight oats', category: 'mealPrepBreakfast'),
     ]);
     expect(shape(groups), [
       'Breakfast: Pancakes',
+      'Meal prep breakfast: Overnight oats',
+      'Meal prep lunch: Chicken rice bowls',
       'Dessert: Brownie, Tiramisu',
       'Beverage: Latte',
       'Uncategorised: Plain, Future',
