@@ -13,16 +13,16 @@ on the phone: there is no account and no server.
 
 - **Recipe list.** The home screen shows one compact row per master recipe: its
   initial in its category's colour, version, last rating, calories and protein, and a
-  star. Variations (and variations of variations) fold under a "2 variations" button,
-  which also counts any that are Behind. Unfolded, each variation is a small card
-  with its own star, what it changes from its parent (`Sugar −20%, +Walnuts,
-  1 step changed`, or `Same as Brownie`), version, rating, nutrition and a Behind
-  or Rejected badge. Recipes can be archived (hidden unless you
+  star. A recipe with variations has a small pill on its row with how many (and a
+  red dot if any are Behind); tapping it opens a sheet listing every variation
+  (variations of variations indented) with what it changes from its parent
+  (`Sugar −20%, +Walnuts, 1 step changed`, or `Same as Brownie`), version, rating,
+  nutrition, a Behind or Rejected badge and its own star. Recipes can be archived (hidden unless you
   choose ⋮ → **Show archived**) or deleted, but only if they have no variations and
   no bakes.
 - **Search and favourites.** The search bar finds recipes by name, variation name,
   description, category or tag; a match on a variation shows its master with the
-  variations unfolded. Star a recipe or a variation (on its row or its page) to add
+  matching variations listed under it. Star a recipe or a variation (on its row or its page) to add
   it to **Favourites**; the Favourites chip at the top shows only those, with each
   starred variation as a row of its own ("Variation of Brownie: …"). Other chips show
   one category or tag. **View** groups the list by category or tag and sorts it A–Z,
