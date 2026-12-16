@@ -107,17 +107,25 @@ final homeFilterProvider = NotifierProvider<HomeFilterNotifier, HomeFilter>(
   HomeFilterNotifier.new,
 );
 
-/// Masters whose variations are unfolded on home (kept while the app runs).
-class ExpandedRecipes extends Notifier<Set<int>> {
+/// Fold choices made on home: recipe id → unfolded (true) or folded
+/// (false). Recipes without a choice follow the search (kept while the app
+/// runs).
+class ExpandedRecipes extends Notifier<Map<int, bool>> {
   @override
-  Set<int> build() => const {};
-  void toggle(int id) =>
-      state = state.contains(id) ? ({...state}..remove(id)) : {...state, id};
+  Map<int, bool> build() => const {};
+
+  /// Flips [id] from how it is shown now.
+  void toggle(int id, {required bool shown}) => state = {...state, id: !shown};
+
+  /// Drops folds made during a search, so the next search unfolds again.
+  void forgetFolds() => state = {
+    for (final e in state.entries)
+      if (e.value) e.key: true,
+  };
 }
 
-final expandedRecipesProvider = NotifierProvider<ExpandedRecipes, Set<int>>(
-  ExpandedRecipes.new,
-);
+final expandedRecipesProvider =
+    NotifierProvider<ExpandedRecipes, Map<int, bool>>(ExpandedRecipes.new);
 
 final treeProvider = FutureProvider((ref) {
   final db = watchDb(ref);

@@ -34,7 +34,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
-  void _setQuery(String q) => ref.read(homeQueryProvider.notifier).set(q);
+  void _setQuery(String q) {
+    ref.read(expandedRecipesProvider.notifier).forgetFolds();
+    ref.read(homeQueryProvider.notifier).set(q);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -150,7 +153,7 @@ class _RecipeList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final query = ref.watch(homeQueryProvider);
-    final userExpanded = ref.watch(expandedRecipesProvider);
+    final choices = ref.watch(expandedRecipesProvider);
     final grouping = settings.homeGrouping;
     final sort = settings.homeSort;
     final groups = grouping == HomeGrouping.category
@@ -162,16 +165,14 @@ class _RecipeList extends ConsumerWidget {
         ? const AllFilter()
         : chosen;
     final kept = searchMasters(applyFilter(groups, nodes, filter), query);
-    final expanded = {...userExpanded, ...autoExpanded(kept, query)};
+    final auto = autoExpanded(kept, query);
+    bool isExpanded(int id) => choices[id] ?? auto.contains(id);
     final sectioned =
         filter is AllFilter && query.trim().isEmpty && sort == HomeSort.az;
     final favourites = nodes.where((n) => n.favourite).length;
 
-    Widget row(RecipeNode n) => _MasterRow(
-      node: n,
-      sort: sort,
-      expanded: expanded.contains(n.recipe.id),
-    );
+    Widget row(RecipeNode n) =>
+        _MasterRow(node: n, sort: sort, expanded: isExpanded(n.recipe.id));
 
     final overdue = settings.exportOverdue(DateTime.now());
     return ListView(
@@ -571,8 +572,9 @@ class _MasterRow extends ConsumerWidget {
                   visualDensity: VisualDensity.compact,
                   foregroundColor: theme.colorScheme.onSurfaceVariant,
                 ),
-                onPressed: () =>
-                    ref.read(expandedRecipesProvider.notifier).toggle(r.id),
+                onPressed: () => ref
+                    .read(expandedRecipesProvider.notifier)
+                    .toggle(r.id, shown: expanded),
                 icon: Icon(expanded ? Icons.expand_less : Icons.expand_more),
                 label: Row(
                   mainAxisSize: MainAxisSize.min,

@@ -152,6 +152,19 @@ void main() {
     expect(find.text('1 recipe'), findsOneWidget);
     expect(find.text('Latte'), findsNothing);
     expect(find.text('Mint choc chip'), findsOneWidget);
+    // The fold button still folds while a search has unfolded it.
+    await tester.tap(find.text('2 variations'));
+    await settle();
+    expect(find.text('Mint choc chip'), findsNothing);
+    await tester.tap(find.text('2 variations'));
+    await settle();
+    expect(find.text('Mint choc chip'), findsOneWidget);
+    await tester.tap(find.text('2 variations'));
+    await settle();
+    // A new search unfolds it again.
+    await tester.enterText(find.byType(SearchBar), 'choc');
+    await settle();
+    expect(find.text('Mint choc chip'), findsOneWidget);
     await tester.enterText(find.byType(SearchBar), 'pizza');
     await settle();
     expect(find.text('No recipes match "pizza".'), findsOneWidget);
