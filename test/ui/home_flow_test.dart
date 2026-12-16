@@ -132,38 +132,43 @@ void main() {
     }
 
     await settle();
-    // Sections by category, variations folded.
+    // Sections by category; variations behind a pill.
     expect(find.text('3 recipes'), findsOneWidget);
     expect(find.text('Dessert'), findsWidgets);
     expect(find.text('Uncategorised'), findsWidgets);
     expect(find.text('Mint brownie'), findsNothing);
-    await tester.tap(find.text('2 variations'));
+    await _shot(tester, 'home-1-list');
+
+    // The pill opens a sheet with every variation and what it changes.
+    await tester.tap(find.byTooltip('2 variations'));
     await settle();
+    expect(find.text('Brownie variations'), findsOneWidget);
     expect(find.text('Mint brownie'), findsOneWidget);
     expect(find.text('Mint choc chip'), findsOneWidget);
-    await _shot(tester, 'home-1-list');
-    await tester.tap(find.text('2 variations'));
+    expect(find.text('Same as Brownie'), findsOneWidget);
+    expect(find.text('of Mint brownie · Same as Mint brownie'), findsOneWidget);
+    // Star a variation in the sheet; the star updates in place.
+    await tester.tap(find.byTooltip('Add Mint choc chip to favourites'));
     await settle();
-    expect(find.text('Mint brownie'), findsNothing);
+    expect(
+      find.byTooltip('Remove Mint choc chip from favourites'),
+      findsOneWidget,
+    );
+    await _shot(tester, 'home-1b-sheet');
+    await tester.tapAt(const Offset(200, 60)); // dismiss
+    await settle();
+    expect(find.text('Brownie variations'), findsNothing);
 
-    // A search hit on a grand-child shows its master, unfolded.
+    // A search hit on a grand-child shows its master with the match below.
     await tester.enterText(find.byType(SearchBar), '  CHOC CHIP ');
     await settle();
     expect(find.text('1 recipe'), findsOneWidget);
     expect(find.text('Latte'), findsNothing);
     expect(find.text('Mint choc chip'), findsOneWidget);
-    // The fold button still folds while a search has unfolded it.
-    await tester.tap(find.text('2 variations'));
+    expect(find.text('Mint brownie'), findsNothing);
+    await tester.enterText(find.byType(SearchBar), 'mint');
     await settle();
-    expect(find.text('Mint choc chip'), findsNothing);
-    await tester.tap(find.text('2 variations'));
-    await settle();
-    expect(find.text('Mint choc chip'), findsOneWidget);
-    await tester.tap(find.text('2 variations'));
-    await settle();
-    // A new search unfolds it again.
-    await tester.enterText(find.byType(SearchBar), 'choc');
-    await settle();
+    expect(find.text('Mint brownie'), findsOneWidget);
     expect(find.text('Mint choc chip'), findsOneWidget);
     await tester.enterText(find.byType(SearchBar), 'pizza');
     await settle();
@@ -180,7 +185,7 @@ void main() {
               of: find.text('Latte'),
               matching: find.byType(Row),
             ),
-            matching: find.byTooltip('Add to favourites'),
+            matching: find.byTooltip('Add Latte to favourites'),
           )
           .first,
     );
@@ -191,14 +196,22 @@ void main() {
     );
     await tester.tap(find.text('Favourites'));
     await settle();
-    expect(find.text('1 recipe'), findsOneWidget);
+    // Starred variations are rows of their own.
+    expect(find.text('2 recipes'), findsOneWidget);
     expect(find.text('Latte'), findsOneWidget);
+    expect(find.text('Mint choc chip'), findsOneWidget);
+    expect(
+      find.text('Variation of Mint brownie: Same as Mint brownie'),
+      findsOneWidget,
+    );
     expect(find.text('Brownie'), findsNothing);
     await _shot(tester, 'home-2-favourites');
-    await tester.tap(find.byTooltip('Remove from favourites'));
+    await tester.tap(find.byTooltip('Remove Latte from favourites'));
+    await settle();
+    await tester.tap(find.byTooltip('Remove Mint choc chip from favourites'));
     await settle();
     expect(
-      find.text('Tap the star on a recipe to add it here.'),
+      find.text('Tap the star on a recipe or variation to add it here.'),
       findsOneWidget,
     );
 

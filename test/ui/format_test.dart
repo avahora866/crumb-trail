@@ -75,4 +75,60 @@ void main() {
     final alone = Resolver.resolve([master]);
     expect(lineTag(alone.lines.first, alone), isNull); // a master's own line
   });
+
+  test('overrideSummary says what a variation changes', () {
+    VersionLine line(
+      Op op,
+      String name, {
+      double? amount,
+      double? pct,
+      String? replaces,
+    }) => VersionLine(
+      position: 0,
+      ingredientId: name.hashCode,
+      ingredientName: name,
+      op: op,
+      amount: amount,
+      unit: amount == null ? null : 'g',
+      relativePct: pct,
+      replacesIngredientId: replaces?.hashCode,
+      replacesIngredientName: replaces,
+    );
+    final own = VersionData(
+      id: 1,
+      recipeId: 2,
+      recipeName: 'Oat brownie',
+      number: 3,
+      basedOnVersionId: 9,
+      lines: [
+        line(Op.adjust, 'Sugar', pct: -20),
+        line(Op.replace, 'Oat flour', amount: 120, replaces: 'Flour'),
+        line(Op.set, 'Salt', amount: 2),
+        line(Op.add, 'Walnuts', amount: 50),
+        line(Op.remove, 'Eggs'),
+      ],
+      steps: const [
+        VersionStep(stepKey: 'a', op: StepOp.replace, text: 'x', position: 0),
+        VersionStep(stepKey: 'b', op: StepOp.insert, text: 'y', position: 1),
+      ],
+    );
+    expect(overrideSummary(own), [
+      'Sugar −20%',
+      'Flour → Oat flour',
+      'Salt 2 g',
+      '+Walnuts',
+      '−Eggs',
+      '2 steps changed',
+    ]);
+    final empty = VersionData(
+      id: 1,
+      recipeId: 2,
+      recipeName: 'Copy',
+      number: 1,
+      basedOnVersionId: 9,
+      lines: const [],
+      steps: const [],
+    );
+    expect(overrideSummaryText(empty, 'Brownie'), 'Same as Brownie');
+  });
 }

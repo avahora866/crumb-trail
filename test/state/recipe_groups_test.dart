@@ -119,12 +119,14 @@ void main() {
 
     test('search finds a master through a grand-child variation', () {
       expect(names(searchMasters(all, 'choc chip')), ['Brownie']);
-      expect(autoExpanded(all, 'choc chip'), {
-        brownie.recipe.id,
-        mint.recipe.id,
-      });
-      expect(autoExpanded(all, 'brownie'), {brownie.recipe.id});
-      expect(autoExpanded(all, ''), isEmpty);
+      expect(names(matchingVariations(brownie, 'choc chip')), [
+        'Mint choc chip',
+      ]);
+      expect(names(matchingVariations(brownie, 'mint')), [
+        'Mint brownie',
+        'Mint choc chip',
+      ]);
+      expect(matchingVariations(brownie, ''), isEmpty);
     });
 
     test('recent sort puts unbaked last by name', () {
@@ -159,6 +161,33 @@ void main() {
         ['Risotto'],
       );
       expect(applyFilter(groups, all, const GroupFilter('Gone')), isEmpty);
+    });
+
+    test('favourites list starred variations as rows of their own', () {
+      final masters = [
+        node(
+          'Brownie',
+          children: [
+            node('Oat brownie', depth: 1, favourite: true),
+            node(
+              'Plain',
+              depth: 1,
+              children: [node('Plain vegan', depth: 2, favourite: true)],
+            ),
+          ],
+        ),
+        node('Toast', favourite: true),
+      ];
+      expect(names(favouriteNodes(masters)), [
+        'Oat brownie',
+        'Plain vegan',
+        'Toast',
+      ]);
+      expect(names(applyFilter(const [], masters, const FavouritesFilter())), [
+        'Oat brownie',
+        'Plain vegan',
+        'Toast',
+      ]);
     });
   });
 }

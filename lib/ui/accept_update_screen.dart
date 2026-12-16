@@ -65,7 +65,10 @@ final acceptPlanProvider = FutureProvider.family<AcceptPlan?, int>((
   recipeId,
 ) async {
   final db = watchDb(ref);
-  final behind = await db.versionDao.behindInfo(recipeId);
+  final behind = await db.versionDao.behindInfo(
+    recipeId,
+    includeRejected: true,
+  );
   if (behind == null) return null;
   final head = (await db.versionDao.mainHead(recipeId))!;
   final own = await db.versionDao.loadVersion(head.id);
@@ -170,6 +173,16 @@ class _AcceptUpdateScreenState extends ConsumerState<AcceptUpdateScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(p.behind.label, style: theme.textTheme.titleMedium),
+                      if (p.behind.rejected)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            'You rejected this update. Accepting it still works.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                        ),
                       const SizedBox(height: 4),
                       const Text(
                         'Relative overrides follow the new parent amounts. '
@@ -256,10 +269,17 @@ class _AcceptUpdateScreenState extends ConsumerState<AcceptUpdateScreen> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => context.pop(),
-                          child: const Text('Not now'),
-                        ),
+                        child: p.behind.rejected
+                            ? OutlinedButton(
+                                onPressed: () => context.pop(),
+                                child: const Text('Keep rejected'),
+                              )
+                            : OutlinedButton(
+                                onPressed: _accepting
+                                    ? null
+                                    : () => _reject(context, p),
+                                child: Text('Reject v${p.behind.toNumber}'),
+                              ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -292,6 +312,17 @@ class _AcceptUpdateScreenState extends ConsumerState<AcceptUpdateScreen> {
     }
   }
 
+  Future<void> _reject(BuildContext context, AcceptPlan p) async {
+    final done = await rejectUpdate(
+      context,
+      ref,
+      widget.recipeId,
+      p.recipeName,
+      p.behind,
+    );
+    if (done && context.mounted) context.pop();
+  }
+
   Future<void> _accept(BuildContext context) async {
     // A second tap while the first is saving would accept twice and add a
     // duplicate version.
@@ -314,6 +345,35 @@ class _AcceptUpdateScreenState extends ConsumerState<AcceptUpdateScreen> {
       context.pop();
     }
   }
+}
+
+/// Asks, then rejects the parent update [b] for [recipeId]: the recipe stays
+/// on the parent version it is built on and stops showing Behind until the
+/// parent's main changes again. True if rejected.
+Future<bool> rejectUpdate(
+  BuildContext context,
+  WidgetRef ref,
+  int recipeId,
+  String recipeName,
+  BehindInfo b,
+) async {
+  final ok = await confirm(
+    context,
+    title: 'Reject ${b.parentName} v${b.toNumber}?',
+    body:
+        '$recipeName stays on ${b.parentName} v${b.fromNumber} and is no '
+        'longer marked Behind. The next change to ${b.parentName} will '
+        'show up again. You can still review and accept this one later.',
+    action: 'Reject',
+  );
+  if (!ok || !context.mounted) return false;
+  final id = await guarded(
+    context,
+    () => ref.read(databaseProvider).versionDao.rejectParentUpdate(recipeId),
+  );
+  if (id == null || !context.mounted) return false;
+  showMessage(context, 'Rejected ${b.parentName} v${b.toNumber}');
+  return true;
 }
 
 class _Section extends StatelessWidget {

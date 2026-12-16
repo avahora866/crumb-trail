@@ -1,4 +1,5 @@
 import 'package:crumb_trail/data/database.dart';
+import 'package:crumb_trail/domain/category.dart';
 import 'package:crumb_trail/domain/models.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -493,5 +494,115 @@ void main() {
     expect(master.lastBakedAt, 200);
     expect(master.children.single.lastBakedAt, 200);
     expect(tree.firstWhere((n) => n.recipe.id == other).lastBakedAt, isNull);
+  });
+
+  test(
+    'rejecting a parent update clears Behind until the parent moves',
+    () async {
+      final b = await brownie();
+      final v = await db.recipeDao.createVariation(
+        parentRecipeId: b,
+        name: 'Child',
+      );
+      final headBefore = (await db.versionDao.mainHead(v))!;
+      await expectLater(db.versionDao.rejectParentUpdate(v), throwsStateError);
+
+      await setSugar(b, 250); // Brownie v2
+      expect(
+        (await db.versionDao.behindInfo(v))!.label,
+        'Behind Brownie v1 → v2',
+      );
+      final rejectedId = await db.versionDao.rejectParentUpdate(v);
+      expect(rejectedId, (await db.versionDao.mainHead(b))!.id);
+
+      // Not Behind, nothing written to the child's history.
+      expect(await db.versionDao.behindInfo(v), isNull);
+      final asked = await db.versionDao.behindInfo(v, includeRejected: true);
+      expect(asked!.rejected, isTrue);
+      expect(asked.rejectedLabel, 'Rejected Brownie v2');
+      expect((await db.versionDao.mainHead(v))!.id, headBefore.id);
+      var node = (await db.recipeDao.tree()).single.children.single;
+      expect(
+        (node.behindLabel, node.rejectedLabel),
+        (null, 'Rejected Brownie v2'),
+      );
+
+      // Undo, then reject again.
+      await db.versionDao.clearRejectedUpdate(v);
+      expect(await db.versionDao.behindInfo(v), isNotNull);
+      await db.versionDao.rejectParentUpdate(v);
+
+      // The parent moves again: Behind again, from the version it is built on.
+      await setSugar(b, 300); // Brownie v3
+      expect(
+        (await db.versionDao.behindInfo(v))!.label,
+        'Behind Brownie v1 → v3',
+      );
+      node = (await db.recipeDao.tree()).single.children.single;
+      expect(node.behindLabel, 'Behind Brownie v1 → v3');
+      expect(node.rejectedLabel, isNull);
+
+      // A rejected update can still be accepted; accepting clears the mark.
+      await db.versionDao.rejectParentUpdate(v);
+      await db.versionDao.acceptParentUpdate(recipeId: v);
+      expect(await db.versionDao.behindInfo(v, includeRejected: true), isNull);
+      expect((await db.recipeDao.recipe(v)).rejectedParentVersionId, isNull);
+    },
+  );
+
+  test('variations can be favourites; node() returns a subtree', () async {
+    final b = await brownie();
+    final sugar = await ing('Sugar');
+    final v = await db.recipeDao.createVariation(
+      parentRecipeId: b,
+      name: 'Less sweet',
+    );
+    final vv = await db.recipeDao.createVariation(
+      parentRecipeId: v,
+      name: 'Less sweet, vegan',
+    );
+    await db.versionDao.saveEdit(
+      branchId: await mainBranch(v),
+      lines: [
+        VersionLine(
+          position: 0,
+          ingredientId: sugar,
+          ingredientName: 'Sugar',
+          op: Op.adjust,
+          relativePct: -20,
+        ),
+      ],
+      steps: const [],
+    );
+    await db.recipeDao.setFavourite(vv, true);
+    await db.tagDao.setLabels(
+      b,
+      category: RecipeCategory.dessert,
+      tagIds: const [],
+    );
+
+    final master = (await db.recipeDao.tree()).single;
+    expect(master.favourite, isFalse);
+    expect(master.own, isNull);
+    final grand = master.descendants.last;
+    expect(grand.recipe.id, vv);
+    expect(grand.favourite, isTrue);
+    expect(grand.parentName, 'Less sweet');
+    expect(grand.familyCategory, 'dessert');
+    expect(master.descendants.first.own!.lines.single.op, Op.adjust);
+
+    final sub = await db.recipeDao.node(v);
+    expect(sub.depth, 1);
+    expect(sub.parentName, 'Brownie');
+    expect(sub.familyCategory, 'dessert');
+    expect(sub.descendants.map((n) => (n.recipe.id, n.depth)), [(vv, 2)]);
+
+    // Archived variations stay in node() (the recipe page lists them).
+    await db.recipeDao.setArchived(vv, true);
+    expect((await db.recipeDao.node(v)).children, hasLength(1));
+    expect(
+      (await db.recipeDao.tree()).single.children.single.children,
+      isEmpty,
+    );
   });
 }

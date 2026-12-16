@@ -714,3 +714,32 @@ class WarningsCard extends StatelessWidget {
     );
   }
 }
+
+/// Star that adds [recipe] to (or removes it from) the favourites, on a
+/// master or a variation.
+class FavouriteStar extends ConsumerWidget {
+  const FavouriteStar({super.key, required this.recipe, this.compact = false});
+  final RecipeRow recipe;
+
+  /// Smaller, for variation rows.
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fav = recipe.favourite;
+    return IconButton(
+      tooltip: fav
+          ? 'Remove ${recipe.name} from favourites'
+          : 'Add ${recipe.name} to favourites',
+      visualDensity: compact ? VisualDensity.compact : null,
+      iconSize: compact ? 20 : null,
+      icon: Icon(fav ? Icons.star : Icons.star_border),
+      color: fav ? Theme.of(context).colorScheme.primary : null,
+      onPressed: () => guarded(
+        context,
+        () =>
+            ref.read(databaseProvider).recipeDao.setFavourite(recipe.id, !fav),
+      ),
+    );
+  }
+}

@@ -35,7 +35,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _setQuery(String q) {
-    ref.read(expandedRecipesProvider.notifier).forgetFolds();
     ref.read(homeQueryProvider.notifier).set(q);
   }
 
@@ -153,7 +152,6 @@ class _RecipeList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final query = ref.watch(homeQueryProvider);
-    final choices = ref.watch(expandedRecipesProvider);
     final grouping = settings.homeGrouping;
     final sort = settings.homeSort;
     final groups = grouping == HomeGrouping.category
@@ -165,14 +163,12 @@ class _RecipeList extends ConsumerWidget {
         ? const AllFilter()
         : chosen;
     final kept = searchMasters(applyFilter(groups, nodes, filter), query);
-    final auto = autoExpanded(kept, query);
-    bool isExpanded(int id) => choices[id] ?? auto.contains(id);
     final sectioned =
         filter is AllFilter && query.trim().isEmpty && sort == HomeSort.az;
-    final favourites = nodes.where((n) => n.favourite).length;
+    final favourites = favouriteNodes(nodes).length;
 
     Widget row(RecipeNode n) =>
-        _MasterRow(node: n, sort: sort, expanded: isExpanded(n.recipe.id));
+        _MasterRow(node: n, sort: sort, matches: matchingVariations(n, query));
 
     final overdue = settings.exportOverdue(DateTime.now());
     return ListView(
@@ -273,7 +269,7 @@ class _RecipeList extends ConsumerWidget {
               query.trim().isNotEmpty
                   ? 'No recipes match "${query.trim()}".'
                   : filter is FavouritesFilter
-                  ? 'Tap the star on a recipe to add it here.'
+                  ? 'Tap the star on a recipe or variation to add it here.'
                   : 'No recipes here.',
               textAlign: TextAlign.center,
             ),
@@ -425,12 +421,12 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-/// "v3 · ★ 8" plus kcal/protein for masters.
-String _meta(RecipeNode n, {bool nutrition = true, String? lead}) => [
+/// "v3 · ★ 8 · 420 kcal · 32 g protein".
+String _meta(RecipeNode n, {String? lead}) => [
   ?lead,
   if (n.headNumber != null) 'v${n.headNumber}',
   if (n.lastRating != null) '★ ${n.lastRating}',
-  if (nutrition) ?formatNutrition(n.recipe.calories, n.recipe.protein),
+  ?formatNutrition(n.recipe.calories, n.recipe.protein),
 ].join(' · ');
 
 /// "Cooked 3 days ago" for the Recently cooked sort.
@@ -472,29 +468,32 @@ String cookedLabel(int? bakedAt, DateTime now) {
 
 final _schemes = <(Color, Brightness), ColorScheme>{};
 
-List<RecipeNode> _descendants(RecipeNode n) => [
-  for (final c in n.children) ...[c, ..._descendants(c)],
-];
-
+/// A top-level row: a master, or a starred variation in Favourites. A pill
+/// on the right counts its variations (red dot if any is Behind) and opens
+/// them in a bottom sheet. Variations matching a search show underneath.
 class _MasterRow extends ConsumerWidget {
   const _MasterRow({
     required this.node,
     required this.sort,
-    required this.expanded,
+    this.matches = const [],
   });
 
   final RecipeNode node;
   final HomeSort sort;
-  final bool expanded;
+  final List<RecipeNode> matches;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final r = node.recipe;
-    final (bg, fg) = _categoryColors(context, r.category);
-    final variations = _descendants(node);
+    final (bg, fg) = _categoryColors(context, node.familyCategory);
+    final variations = node.descendants.toList();
     final behind = variations.where((v) => v.behindLabel != null).length;
-    final fav = node.favourite;
+    final units =
+        ref.watch(settingsProvider).value?.unitSystem ?? UnitSystem.metric;
+    final mutedSmall = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border(
@@ -502,7 +501,7 @@ class _MasterRow extends ConsumerWidget {
         ),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           InkWell(
             onTap: () => context.push('/recipe/${r.id}'),
@@ -514,10 +513,12 @@ class _MasterRow extends ConsumerWidget {
                     radius: 20,
                     backgroundColor: bg,
                     foregroundColor: fg,
-                    child: Text(
-                      r.name.isEmpty ? '?' : r.name.characters.first,
-                      style: const TextStyle(fontWeight: FontWeight.w500),
-                    ),
+                    child: node.isMaster
+                        ? Text(
+                            r.name.isEmpty ? '?' : r.name.characters.first,
+                            style: const TextStyle(fontWeight: FontWeight.w500),
+                          )
+                        : const Icon(Icons.account_tree_outlined, size: 20),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -530,6 +531,14 @@ class _MasterRow extends ConsumerWidget {
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodyLarge,
                         ),
+                        if (!node.isMaster)
+                          Text(
+                            'Variation of ${node.parentName}'
+                            '${node.own == null ? '' : ': ${overrideSummaryText(node.own!, node.parentName ?? 'parent', units)}'}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: mutedSmall,
+                          ),
                         Text(
                           _meta(
                             node,
@@ -539,66 +548,34 @@ class _MasterRow extends ConsumerWidget {
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
+                          style: mutedSmall,
                         ),
                       ],
                     ),
                   ),
-                  IconButton(
-                    tooltip: fav
-                        ? 'Remove from favourites'
-                        : 'Add to favourites',
-                    icon: Icon(fav ? Icons.star : Icons.star_border),
-                    color: fav ? theme.colorScheme.primary : null,
-                    onPressed: () => guarded(
-                      context,
-                      () => ref
-                          .read(databaseProvider)
-                          .recipeDao
-                          .setFavourite(r.id, !fav),
+                  if (node.behindLabel != null)
+                    const Padding(
+                      padding: EdgeInsets.only(left: 4),
+                      child: Badge2('Behind', warning: true),
                     ),
-                  ),
+                  if (variations.isNotEmpty)
+                    _VariationsPill(
+                      count: variations.length,
+                      behind: behind,
+                      onPressed: () => showVariationsSheet(context, r.id),
+                    ),
+                  FavouriteStar(recipe: r),
                 ],
               ),
             ),
           ),
-          if (variations.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(62, 0, 16, 6),
-              child: TextButton.icon(
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  foregroundColor: theme.colorScheme.onSurfaceVariant,
-                ),
-                onPressed: () => ref
-                    .read(expandedRecipesProvider.notifier)
-                    .toggle(r.id, shown: expanded),
-                icon: Icon(expanded ? Icons.expand_less : Icons.expand_more),
-                label: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      variations.length == 1
-                          ? '1 variation'
-                          : '${variations.length} variations',
-                    ),
-                    if (behind > 0) ...[
-                      const SizedBox(width: 8),
-                      Badge2('$behind behind', warning: true),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          if (expanded && variations.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [for (final v in variations) _VariationRow(node: v)],
-              ),
+          for (final v in matches)
+            _SheetVariationRow(
+              node: v,
+              indent: 0,
+              units: units,
+              leftPadding: 70,
+              showParent: v.depth - node.depth > 1,
             ),
         ],
       ),
@@ -606,47 +583,250 @@ class _MasterRow extends ConsumerWidget {
   }
 }
 
-class _VariationRow extends StatelessWidget {
-  const _VariationRow({required this.node});
-  final RecipeNode node;
+/// "3 •": how many variations, with a red dot if any is Behind.
+class _VariationsPill extends StatelessWidget {
+  const _VariationsPill({
+    required this.count,
+    required this.behind,
+    required this.onPressed,
+  });
+
+  final int count;
+  final int behind;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final r = node.recipe;
-    return InkWell(
-      onTap: () => context.push('/recipe/${r.id}'),
-      child: Container(
-        margin: EdgeInsets.only(left: 62.0 + (node.depth - 1) * 16),
-        constraints: const BoxConstraints(minHeight: 48),
-        padding: const EdgeInsets.fromLTRB(12, 6, 16, 6),
-        decoration: BoxDecoration(
-          border: Border(
-            left: BorderSide(color: theme.colorScheme.outlineVariant, width: 2),
+    final scheme = Theme.of(context).colorScheme;
+    final label =
+        '${count == 1 ? '1 variation' : '$count variations'}'
+        '${behind > 0 ? ', $behind behind' : ''}';
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          onTap: onPressed,
+          customBorder: const StadiumBorder(),
+          child: ConstrainedBox(
+            // 44 px touch target around the 32 px pill.
+            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+            child: Center(
+              child: Container(
+                height: 32,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: ShapeDecoration(
+                  color: scheme.surfaceContainerLow,
+                  shape: StadiumBorder(
+                    side: BorderSide(color: scheme.outlineVariant),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.account_tree_outlined,
+                      size: 16,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '$count',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    if (behind > 0) ...[
+                      const SizedBox(width: 5),
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: scheme.error,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
-        child: Row(
+      ),
+    );
+  }
+}
+
+/// Opens the variations of recipe [id] in a bottom sheet.
+Future<void> showVariationsSheet(BuildContext context, int id) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _VariationsSheet(recipeId: id),
+    );
+
+/// Every variation below one recipe. Watches the tree so a star tapped here
+/// shows at once.
+class _VariationsSheet extends ConsumerWidget {
+  const _VariationsSheet({required this.recipeId});
+  final int recipeId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final tree = ref.watch(treeProvider).value ?? const <RecipeNode>[];
+    final units =
+        ref.watch(settingsProvider).value?.unitSystem ?? UnitSystem.metric;
+    RecipeNode? root;
+    for (final m in tree) {
+      for (final n in m.selfAndBelow) {
+        if (n.recipe.id == recipeId) root = n;
+      }
+    }
+    if (root == null) return const SizedBox(height: 120);
+    final variations = root.descendants.toList();
+    final behind = variations.where((v) => v.behindLabel != null).length;
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+      ),
+      child: SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.only(bottom: 16),
           children: [
-            Expanded(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    r.name + (r.archived ? ' (archived)' : ''),
-                    style: theme.textTheme.bodyMedium,
+                    '${root.recipe.name} variations',
+                    style: theme.textTheme.titleLarge,
                   ),
                   Text(
-                    _meta(node, nutrition: false),
-                    style: theme.textTheme.bodySmall?.copyWith(
+                    [
+                      variations.length == 1
+                          ? '1 variation'
+                          : '${variations.length} variations',
+                      if (behind > 0) '$behind behind',
+                    ].join(' · '),
+                    style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
             ),
-            if (node.behindLabel != null)
-              Badge2(node.behindLabel!, warning: true),
+            for (final v in variations)
+              _SheetVariationRow(
+                node: v,
+                indent: v.depth - root.depth - 1,
+                units: units,
+                showParent: v.depth - root.depth > 1,
+                divider: true,
+              ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One variation in the sheet (or under a master during a search): name,
+/// what it changes, version · rating · nutrition, Behind badge, star.
+class _SheetVariationRow extends StatelessWidget {
+  const _SheetVariationRow({
+    required this.node,
+    required this.indent,
+    required this.units,
+    this.showParent = false,
+    this.divider = false,
+    this.leftPadding = 24,
+  });
+
+  final RecipeNode node;
+  final int indent;
+  final UnitSystem units;
+  final bool showParent;
+  final bool divider;
+  final double leftPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final r = node.recipe;
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final changes = [
+      if (showParent) 'of ${node.parentName}',
+      if (node.own != null)
+        overrideSummaryText(node.own!, node.parentName ?? 'parent', units),
+    ].join(' · ');
+    final meta = [
+      if (node.headNumber != null) 'v${node.headNumber}',
+      if (node.lastRating != null) '★ ${node.lastRating}',
+      ?formatNutrition(r.calories, r.protein),
+    ].join(' · ');
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: divider
+            ? Border(top: BorderSide(color: theme.colorScheme.outlineVariant))
+            : null,
+      ),
+      child: InkWell(
+        onTap: () {
+          final router = GoRouter.of(context);
+          if (divider) Navigator.of(context).pop();
+          router.push('/recipe/${r.id}');
+        },
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            leftPadding + indent * 16.0,
+            divider ? 10 : 4,
+            4,
+            divider ? 10 : 4,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      r.name + (r.archived ? ' (archived)' : ''),
+                      style: divider
+                          ? theme.textTheme.bodyLarge
+                          : theme.textTheme.bodyMedium,
+                    ),
+                    if (changes.isNotEmpty)
+                      Text(
+                        changes,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          fontSize: 13,
+                        ),
+                      ),
+                    if (meta.isNotEmpty) Text(meta, style: muted),
+                    if (node.behindLabel != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Badge2(node.behindLabel!, warning: true),
+                      )
+                    else if (node.rejectedLabel != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Badge2(node.rejectedLabel!),
+                      ),
+                  ],
+                ),
+              ),
+              FavouriteStar(recipe: r),
+            ],
+          ),
         ),
       ),
     );

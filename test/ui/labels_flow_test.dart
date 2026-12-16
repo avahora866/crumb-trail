@@ -118,7 +118,7 @@ void main() {
       expect(find.text('Uncategorised'), findsNWidgets(2)); // chip, header
 
       // Labels set from the variation are stored on the master.
-      await tester.tap(find.text('1 variation'));
+      await tester.tap(find.byTooltip('1 variation'));
       await settle();
       await tester.tap(find.text('Mocha brownie'));
       await settle();

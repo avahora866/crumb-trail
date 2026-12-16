@@ -45,8 +45,15 @@ class Recipes extends Table {
   /// [RecipeCategory] name; set on masters only. Added in schema 5.
   TextColumn get category => text().nullable()();
 
-  /// Starred on the home screen; set on masters only. Added in schema 7.
+  /// Starred on the home screen (masters and variations). Added in schema 7.
   BoolColumn get favourite => boolean().withDefault(const Constant(false))();
+
+  /// The parent's main version whose update the user rejected: while the
+  /// parent's main head is this version, the recipe is not Behind. Plain
+  /// integer (no foreign key) so it can be dropped in migration tests. Added
+  /// in schema 8.
+  IntColumn get rejectedParentVersionId =>
+      integer().named('rejected_parent_version_id').nullable()();
 }
 
 /// Named line of versions within one recipe.

@@ -263,9 +263,9 @@ void main() {
 
     await settle();
     expect(find.text('Brownie'), findsOneWidget);
-    expect(find.text('1 behind'), findsOneWidget);
-    await tester.tap(find.text('1 variation'));
+    await tester.tap(find.byTooltip('1 variation, 1 behind'));
     await settle();
+    expect(find.text('1 variation · 1 behind'), findsOneWidget);
     expect(find.text('Biscoff brownie'), findsOneWidget);
     expect(find.text('Behind Brownie v2 → v3'), findsOneWidget);
     expect(find.textContaining('★ 9'), findsOneWidget);

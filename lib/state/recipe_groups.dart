@@ -67,18 +67,14 @@ List<RecipeNode> searchMasters(List<RecipeNode> masters, String query) {
   ];
 }
 
-/// Ids of recipes whose variations should be shown because a variation
-/// somewhere below them matches [query]. Empty for a blank query.
-Set<int> autoExpanded(List<RecipeNode> masters, String query) {
-  final out = <int>{};
-  if (query.trim().isEmpty) return out;
-  void visit(RecipeNode n) {
-    if (_anyBelow(n, query)) out.add(n.recipe.id);
-    n.children.forEach(visit);
-  }
-
-  masters.forEach(visit);
-  return out;
+/// Variations below [n] that match [query] themselves, depth first. Empty
+/// for a blank query. The home list shows them under their master.
+List<RecipeNode> matchingVariations(RecipeNode n, String query) {
+  if (query.trim().isEmpty) return const [];
+  return [
+    for (final v in n.descendants)
+      if (nodeMatches(v, query)) v,
+  ];
 }
 
 int _byName(RecipeNode a, RecipeNode b) =>
@@ -135,17 +131,22 @@ class GroupFilter extends HomeFilter {
   int get hashCode => title.hashCode;
 }
 
-/// The masters [filter] keeps: all, the starred ones, or one group's.
+/// Every starred recipe, masters and variations, depth first.
+List<RecipeNode> favouriteNodes(List<RecipeNode> masters) => [
+  for (final m in masters)
+    for (final n in m.selfAndBelow)
+      if (n.favourite) n,
+];
+
+/// The rows [filter] keeps: all masters, every starred recipe (a starred
+/// variation is a row of its own), or one group's masters.
 List<RecipeNode> applyFilter(
   List<RecipeGroup> groups,
   List<RecipeNode> masters,
   HomeFilter filter,
 ) => switch (filter) {
   AllFilter() => masters,
-  FavouritesFilter() => [
-    for (final m in masters)
-      if (m.favourite) m,
-  ],
+  FavouritesFilter() => favouriteNodes(masters),
   GroupFilter(:final title) =>
     groups.where((g) => g.title == title).firstOrNull?.nodes ?? const [],
 };

@@ -118,3 +118,46 @@ String? formatNutrition(int? calories, double? protein) {
   ];
   return parts.isEmpty ? null : parts.join(' · ');
 }
+
+/// What a variation's own overrides change from its parent, shortest first
+/// by kind: "Sugar −20%", "Butter → Coconut oil", "Salt 2 g", "+Walnuts",
+/// "−Eggs", then "2 steps changed". Empty when it changes nothing.
+List<String> overrideSummary(
+  VersionData own, [
+  UnitSystem system = UnitSystem.metric,
+]) {
+  final out = <String>[];
+  for (final l in own.lines) {
+    switch (l.op) {
+      case Op.base:
+        break;
+      case Op.adjust:
+        out.add('${l.ingredientName} ${formatPct(l.relativePct ?? 0)}');
+      case Op.set:
+        out.add(
+          '${l.ingredientName} ${formatAmount(l.amount ?? 0, l.unit ?? 'g', system)}',
+        );
+      case Op.replace:
+        out.add('${l.replacesIngredientName ?? '?'} → ${l.ingredientName}');
+      case Op.add:
+        out.add('+${l.ingredientName}');
+      case Op.remove:
+        out.add('−${l.ingredientName}');
+    }
+  }
+  final steps = own.steps.where((s) => s.op != StepOp.base).length;
+  if (steps > 0) {
+    out.add(steps == 1 ? '1 step changed' : '$steps steps changed');
+  }
+  return out;
+}
+
+/// [overrideSummary] as one line, or "Same as Brownie" when empty.
+String overrideSummaryText(
+  VersionData own,
+  String parentName, [
+  UnitSystem system = UnitSystem.metric,
+]) {
+  final parts = overrideSummary(own, system);
+  return parts.isEmpty ? 'Same as $parentName' : parts.join(', ');
+}
