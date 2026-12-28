@@ -34,6 +34,7 @@ class _CookScreenState extends ConsumerState<CookScreen> {
   double _scale = 1;
   final _gathered = <LineKey>{};
   final _timers = <_RunningTimer>[];
+  bool _timersExpanded = false;
   Timer? _tick;
   int _nextTimerId = 1;
   late final TimerAlerts _alerts;
@@ -180,7 +181,10 @@ class _CookScreenState extends ConsumerState<CookScreen> {
 
   void _remove(_RunningTimer t) {
     if (!t.inClock) _alerts.cancel(t.id);
-    setState(() => _timers.remove(t));
+    setState(() {
+      _timers.remove(t);
+      if (_timers.length < 2) _timersExpanded = false;
+    });
     if (t.remaining(DateTime.now()) > Duration.zero) _clockNote(t, 'Stop');
   }
 
@@ -310,32 +314,68 @@ class _CookScreenState extends ConsumerState<CookScreen> {
     textStyle: WidgetStateProperty.all(Theme.of(context).textTheme.titleMedium),
   );
 
+  /// The timer that is up next (finished ones first), with the rest behind a
+  /// "+N more" button so the bar stays one row however many are running.
   Widget _timerBar(BuildContext context) {
     final theme = Theme.of(context);
     final now = DateTime.now();
+    final timers = [..._timers]
+      ..sort((a, b) => a.remaining(now).compareTo(b.remaining(now)));
+    Widget chip(_RunningTimer t) => _TimerChip(
+      key: ValueKey(t.id),
+      timer: t,
+      left: t.remaining(now),
+      onToggle: () => _toggle(t),
+      onRemove: () => _remove(t),
+      onOpen: () => _go(t.step),
+    );
+    final expanded = _timersExpanded && timers.length > 1;
     return Material(
+      key: const Key('timerBar'),
       color: theme.colorScheme.secondaryContainer,
-      child: SizedBox(
+      child: Container(
         width: double.infinity,
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            children: [
-              for (final t in _timers)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: _TimerChip(
-                    timer: t,
-                    left: t.remaining(now),
-                    onToggle: () => _toggle(t),
-                    onRemove: () => _remove(t),
-                    onOpen: () => _go(t.step),
-                  ),
-                ),
-            ],
-          ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height / 2,
         ),
+        child: expanded
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [for (final t in timers) chip(t)],
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => setState(() => _timersExpanded = false),
+                    icon: const Icon(Icons.expand_less),
+                    label: const Text('Show less'),
+                  ),
+                ],
+              )
+            : Row(
+                children: [
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: chip(timers.first),
+                    ),
+                  ),
+                  if (timers.length > 1)
+                    TextButton.icon(
+                      onPressed: () => setState(() => _timersExpanded = true),
+                      icon: const Icon(Icons.expand_more),
+                      label: Text('+${timers.length - 1} more'),
+                    ),
+                ],
+              ),
       ),
     );
   }
@@ -576,6 +616,7 @@ class _RunningTimer {
 
 class _TimerChip extends StatelessWidget {
   const _TimerChip({
+    super.key,
     required this.timer,
     required this.left,
     required this.onToggle,

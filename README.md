@@ -73,7 +73,8 @@ on the phone: there is no account and no server.
 - **Cooking mode.** "Start cooking" opens a full-screen, step-by-step view that keeps
   the screen on: an ingredient checklist with scaling (½× to 3×), then one large step per
   page with the amounts it uses. Times in a step ("bake 25–30 minutes") get a one-tap
-  timer; running timers stay at the top and can be paused. Each timer is also started
+  timer; the next one up stays at the top and can be paused, with any others behind
+  "+N more". Each timer is also started
   in the phone's Clock app (without leaving cooking mode), and Clock rings when it's
   up, with the app in the background or the screen locked. Android doesn't let other
   apps pause or stop a Clock timer, so cooking mode reminds you to do that in Clock.
