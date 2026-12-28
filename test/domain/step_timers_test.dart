@@ -41,6 +41,17 @@ void main() {
       ]);
     });
 
+    test(
+      'the same time written twice is one timer, worded as first written',
+      () {
+        final t = findTimers(
+          'Leave in the tin for at least 30 minutes, then lift out. ⏱ 30m',
+        ).single;
+        expect(t, const StepTimer(Duration(minutes: 30), '30 minutes'));
+        expect(_first('Prove 1½ hours. ⏱ 1h 30m'), const Duration(minutes: 90));
+      },
+    );
+
     test('ignores things that are not times', () {
       expect(findTimers('Add 200 g sugar and 2 eggs'), isEmpty);
       expect(findTimers('Roll to 5 m long'), isEmpty);

@@ -64,7 +64,9 @@ Duration _toDuration(double v, String unit) {
   return Duration(seconds: seconds.round());
 }
 
-/// Every cooking time in [text], in order, without duplicates.
+/// Every cooking time in [text], in order, one per duration: a step often
+/// repeats its time in a badge ("rest 30 minutes. ⏱ 30m"). The first wording
+/// is kept.
 List<StepTimer> findTimers(String text) {
   final out = <StepTimer>[];
   for (final m in _pattern.allMatches(text)) {
@@ -84,8 +86,8 @@ List<StepTimer> findTimers(String text) {
     var d = _toDuration(low, unit);
     if (m[4] != null) d += _toDuration(double.parse(m[4]!), m[5]!);
     if (d.inSeconds < 1 || d.inHours > 48) continue;
-    final t = StepTimer(d, m[0]!.trim());
-    if (!out.contains(t)) out.add(t);
+    if (out.any((t) => t.duration == d)) continue;
+    out.add(StepTimer(d, m[0]!.trim()));
   }
   return out;
 }
