@@ -4,6 +4,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import 'local_notifications.dart';
+
 /// Puts up a system notification when a cooking-mode timer ends, so it is
 /// heard with the app in the background or the screen locked.
 abstract class TimerAlerts {
@@ -42,8 +44,7 @@ class NoTimerAlerts implements TimerAlerts {
 
 class LocalTimerAlerts implements TimerAlerts {
   static const _clock = MethodChannel('crumb_trail/clock');
-  final _plugin = FlutterLocalNotificationsPlugin();
-  Future<bool>? _ready;
+  final _local = LocalNotifications.instance;
   bool _asked = false;
 
   static final _details = NotificationDetails(
@@ -61,26 +62,13 @@ class LocalTimerAlerts implements TimerAlerts {
     ),
   );
 
-  AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
-      .resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin
-      >();
-
-  Future<bool> _init() => _ready ??= _plugin
-      .initialize(
-        settings: const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-        ),
-      )
-      .then((ok) => ok ?? false);
-
   @override
   Future<void> requestPermission() async {
     if (_asked) return;
     _asked = true;
     try {
-      if (!await _init()) return;
-      await _android?.requestNotificationsPermission();
+      if (!await _local.init()) return;
+      await _local.android?.requestNotificationsPermission();
     } catch (e) {
       debugPrint('Timer notifications unavailable: $e');
     }
@@ -89,16 +77,12 @@ class LocalTimerAlerts implements TimerAlerts {
   @override
   Future<void> schedule(int id, DateTime at, String title, String body) async {
     try {
-      if (!await _init()) return;
-      // Exact, so the notification is not held back by battery saving.
-      final exact = await _android?.canScheduleExactNotifications() ?? false;
-      await _plugin.zonedSchedule(
+      if (!await _local.init()) return;
+      await _local.plugin.zonedSchedule(
         id: id,
         scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
         notificationDetails: _details,
-        androidScheduleMode: exact
-            ? AndroidScheduleMode.exactAllowWhileIdle
-            : AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode: await _local.scheduleMode(),
         title: title,
         body: body,
       );
@@ -110,8 +94,8 @@ class LocalTimerAlerts implements TimerAlerts {
   @override
   Future<void> cancel(int id) async {
     try {
-      if (!await _init()) return;
-      await _plugin.cancel(id: id);
+      if (!await _local.init()) return;
+      await _local.plugin.cancel(id: id);
     } catch (e) {
       debugPrint('Could not cancel timer notification: $e');
     }

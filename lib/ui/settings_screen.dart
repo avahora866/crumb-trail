@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../backup/backup_service.dart';
+import '../state/meal_alerts.dart';
 import '../state/providers.dart';
 import '../state/settings.dart';
 import 'format.dart';
@@ -20,6 +21,23 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   var _busy = false;
+
+  /// Notifications may have been allowed in the phone's settings meanwhile.
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () => ref.invalidate(mealAlertsAllowedProvider),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -63,6 +81,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               onTap: () => context.push('/settings/tags'),
             ),
             const Divider(),
+            const ListTile(title: Text('Meal plan')),
+            ..._planAlertTiles(context, s),
+            const Divider(),
             const ListTile(title: Text('Backup')),
             ListTile(
               leading: const Icon(Icons.upload_file),
@@ -96,6 +117,62 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
       ),
     );
+  }
+
+  List<Widget> _planAlertTiles(BuildContext context, AppSettings s) {
+    final change = ref.read(settingsProvider.notifier).change;
+    final allowed = ref.watch(mealAlertsAllowedProvider).value ?? true;
+    final time = TimeOfDay(
+      hour: s.planAlertMinutes ~/ 60,
+      minute: s.planAlertMinutes % 60,
+    );
+    return [
+      SwitchListTile(
+        secondary: const Icon(Icons.notifications_outlined),
+        title: const Text('Daily meal plan'),
+        subtitle: const Text('A notification with what to make and eat today'),
+        value: s.planAlerts,
+        onChanged: (on) async {
+          await change((x) => x.copyWith(planAlerts: on));
+          if (on) await _allowAlerts(orOpenSettings: false);
+        },
+      ),
+      if (s.planAlerts)
+        ListTile(
+          leading: const Icon(Icons.schedule),
+          title: const Text('Time'),
+          trailing: Text(
+            time.format(context),
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+          onTap: () async {
+            final t = await showTimePicker(context: context, initialTime: time);
+            if (t == null) return;
+            await change(
+              (x) => x.copyWith(planAlertMinutes: t.hour * 60 + t.minute),
+            );
+          },
+        ),
+      if (s.planAlerts && !allowed)
+        ListTile(
+          leading: Icon(
+            Icons.notifications_off_outlined,
+            color: Theme.of(context).colorScheme.error,
+          ),
+          title: const Text('Notifications are not allowed'),
+          subtitle: const Text('Tap to allow them'),
+          onTap: () => _allowAlerts(orOpenSettings: true),
+        ),
+    ];
+  }
+
+  /// Asks for permission. Android stops asking once refused, so
+  /// [orOpenSettings] then goes to the phone's settings.
+  Future<void> _allowAlerts({required bool orOpenSettings}) async {
+    final alerts = ref.read(mealAlertsProvider);
+    final ok = await alerts.requestPermission();
+    if (!ok && orOpenSettings) await alerts.openSettings();
+    if (mounted) ref.invalidate(mealAlertsAllowedProvider);
   }
 
   Future<void> _export() async {

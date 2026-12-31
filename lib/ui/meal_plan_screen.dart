@@ -2,22 +2,15 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/daos/plan_dao.dart';
 import '../data/database.dart';
 import '../domain/meal_plan.dart';
+import '../state/meal_alerts.dart';
 import '../state/providers.dart';
 import 'recipe_picker.dart';
 import 'widgets.dart';
-
-String _date(int day) => DateFormat('d MMM').format(dateOf(day));
-String _weekday(int day) => DateFormat('EEE').format(dateOf(day));
-
-/// "Mon" when [day] is within a week of [near], otherwise "12 Jan".
-String _nearDate(int day, int near) =>
-    (day - near).abs() <= 6 ? _weekday(day) : _date(day);
 
 /// The calendar of what to make and eat, and the saved plans behind it.
 class MealPlanScreen extends ConsumerStatefulWidget {
@@ -192,8 +185,8 @@ class _RunHeader extends ConsumerWidget {
     final last = run.lastDay;
     final next = r.startDay > today;
     final when = [
-      if (next) 'starts ${_date(r.startDay)}',
-      if (last != null) 'until ${_date(last)}' else 'repeats',
+      if (next) 'starts ${shortDate(r.startDay)}',
+      if (last != null) 'until ${shortDate(last)}' else 'repeats',
     ].join(' · ');
     return ListTile(
       title: Text(r.name, maxLines: 2, overflow: TextOverflow.ellipsis),
@@ -204,7 +197,7 @@ class _RunHeader extends ConsumerWidget {
             context,
             title: 'Stop ${r.name}?',
             body: next
-                ? 'It will no longer start on ${_date(r.startDay)}.'
+                ? 'It will no longer start on ${shortDate(r.startDay)}.'
                 : 'Its meals from today on are removed. The saved plan stays.',
             action: 'Stop plan',
           );
@@ -264,7 +257,7 @@ class _DaySection extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(
-              '${_weekday(day)} ${_date(day)}${isToday ? ' · Today' : ''}',
+              '${shortWeekday(day)} ${shortDate(day)}${isToday ? ' · Today' : ''}',
               style: theme.textTheme.titleSmall?.copyWith(
                 color: isToday ? theme.colorScheme.primary : null,
               ),
@@ -323,15 +316,6 @@ class _MakeRow extends ConsumerWidget {
   /// Null once its plan has ended: it can be ticked but not changed.
   final PlanRunRow? run;
 
-  String get _feeds {
-    final eats = make.eats;
-    if (eats.isEmpty) return 'no meals left';
-    if (eats.length == 1 && eats.single.day == make.row.day) {
-      return 'for ${Meal.values.byName(make.row.meal).label.toLowerCase()}';
-    }
-    return 'for ${eats.map((e) => _nearDate(e.day, make.row.day)).join(', ')}';
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -363,7 +347,7 @@ class _MakeRow extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    _feeds,
+                    feedsText(make),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -453,7 +437,7 @@ class _EatRow extends ConsumerWidget {
     final details = [
       Meal.values.byName(row.meal).label,
       if (row.day != eat.day)
-        '${row.done ? 'made' : 'make'} ${_nearDate(row.day, eat.day)}',
+        '${row.done ? 'made' : 'make'} ${nearDate(row.day, eat.day)}',
     ].join(' · ');
     return InkWell(
       onTap: () => context.push('/recipe/${row.recipeId}'),
@@ -686,7 +670,7 @@ class _PlanRow extends ConsumerWidget {
     );
     if (effect == null || !context.mounted) return;
     if (effect.replaces.isNotEmpty) {
-      final from = choice.start > today ? _date(choice.start) : 'today';
+      final from = choice.start > today ? shortDate(choice.start) : 'today';
       final ok = await confirm(
         context,
         title: 'Replace ${effect.replaces.join(' and ')}?',
@@ -699,6 +683,8 @@ class _PlanRow extends ConsumerWidget {
       );
       if (!ok || !context.mounted) return;
     }
+    final alerts = ref.read(mealAlertsProvider);
+    final settings = ref.read(settingsProvider.future);
     await guarded(context, () async {
       await dao.apply(
         saved.id,
@@ -706,7 +692,10 @@ class _PlanRow extends ConsumerWidget {
         repeats: choice.repeats,
         today: today,
       );
-      if (context.mounted) DefaultTabController.of(context).animateTo(0);
+      if (!context.mounted) return;
+      DefaultTabController.of(context).animateTo(0);
+      // Now there is something to be told about each day.
+      if ((await settings).planAlerts) await alerts.requestPermission();
     });
   }
 }
@@ -731,7 +720,7 @@ class _ApplySheetState extends State<_ApplySheet> {
   String _label(int week) => switch (week) {
     0 => 'This week',
     1 => 'Next week',
-    _ => _date(_thisWeek + week * 7),
+    _ => shortDate(_thisWeek + week * 7),
   };
 
   @override
@@ -768,7 +757,7 @@ class _ApplySheetState extends State<_ApplySheet> {
             Text(
               _start < widget.today
                   ? 'Days before today are left out.'
-                  : 'Starts Sunday ${_date(_start)}.',
+                  : 'Starts Sunday ${shortDate(_start)}.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

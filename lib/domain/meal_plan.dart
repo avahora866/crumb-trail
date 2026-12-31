@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:intl/intl.dart';
+
 const _msPerDay = Duration.millisecondsPerDay;
 
 /// The calendar day of [local] as whole days since 1970-01-01. Built from the
@@ -14,6 +16,19 @@ DateTime dateOf(int day) =>
 
 /// The Sunday on or before [day] (1970-01-04 was a Sunday).
 int weekStart(int day) => day - (day + 4) % 7;
+
+/// "12 Jan".
+String shortDate(int day) => DateFormat('d MMM').format(dateOf(day));
+
+/// "Mon".
+String shortWeekday(int day) => DateFormat('EEE').format(dateOf(day));
+
+/// "Monday".
+String longWeekday(int day) => DateFormat('EEEE').format(dateOf(day));
+
+/// "Mon" when [day] is within a week of [near], otherwise "12 Jan".
+String nearDate(int day, int near) =>
+    (day - near).abs() <= 6 ? shortWeekday(day) : shortDate(day);
 
 /// Stored by [name].
 enum Meal {

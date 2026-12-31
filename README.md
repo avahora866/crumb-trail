@@ -111,6 +111,12 @@ on the phone: there is no account and no server.
   Moving, swapping or skipping something there never changes the saved plan. Saving a
   change to the running plan asks whether to update the days ahead too. A recipe in a
   plan or on the schedule can be archived but not deleted. Plans are included in backups.
+- **Daily meal plan notification.** Each morning with something planned, a notification
+  says what to make and eat that day; tapping it opens the Schedule. Settings →
+  **Daily meal plan** turns it off or changes the time (8:00 to start with). Android asks
+  for notification permission the first time a plan is applied. The app hands the phone
+  the days already on the schedule, so with a repeating plan open the app at least every
+  four weeks to keep them coming.
 - **Paste a recipe.** Paste or share text from another app to create a recipe, or paste a
   new version of an existing one (see below).
 - **Units.** Amounts are stored in grams, millilitres, pieces, teaspoons, tablespoons or

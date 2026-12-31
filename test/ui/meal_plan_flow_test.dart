@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:crumb_trail/data/database.dart';
 import 'package:crumb_trail/domain/meal_plan.dart';
 import 'package:crumb_trail/main.dart';
+import 'package:crumb_trail/state/meal_alerts.dart';
 import 'package:crumb_trail/state/providers.dart';
 import 'package:crumb_trail/state/settings.dart';
 import 'package:crumb_trail/ui/router.dart';
@@ -60,6 +61,30 @@ final _shotKey = GlobalKey();
 /// Sunday 3 Jan 2027, the day the app believes it is.
 final s = dayOf(DateTime(2027, 1, 3));
 
+/// Records the notifications handed to the phone.
+class _FakeMealAlerts implements MealAlerts {
+  List<MealAlert> upcoming = [];
+  var asked = 0;
+  var isAllowed = false;
+  var openedSettings = 0;
+  void Function()? onTap;
+
+  @override
+  Future<void> start(void Function() onTap) async => this.onTap = onTap;
+  @override
+  Future<bool> allowed() async => isAllowed;
+  @override
+  Future<bool> requestPermission() async {
+    asked++;
+    return isAllowed;
+  }
+
+  @override
+  Future<void> openSettings() async => openedSettings++;
+  @override
+  Future<void> replaceAll(List<MealAlert> alerts) async => upcoming = alerts;
+}
+
 late DateTime _now;
 
 /// Noon on [day].
@@ -70,7 +95,8 @@ void _setToday(int day) {
 
 /// The running app with its database and one recipe, "Biscoff oats".
 class _App {
-  _App(this.tester, this.db, this.oats);
+  _App(this.tester, this.db, this.oats, this.alerts);
+  final _FakeMealAlerts alerts;
   final WidgetTester tester;
   final AppDatabase db;
   final int oats;
@@ -79,7 +105,9 @@ class _App {
     WidgetTester tester, {
     int? today,
     Future<void> Function(AppDatabase db, int oats)? seed,
+    bool open = true,
   }) async {
+    final alerts = _FakeMealAlerts();
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -111,6 +139,7 @@ class _App {
           ),
           databaseOpenerProvider.overrideWithValue(() => db),
           clockProvider.overrideWithValue(() => _now),
+          mealAlertsProvider.overrideWithValue(alerts),
         ],
         child: RepaintBoundary(
           key: _shotKey,
@@ -118,9 +147,9 @@ class _App {
         ),
       ),
     );
-    final app = _App(tester, db, oats!);
+    final app = _App(tester, db, oats!, alerts);
     await app.settle();
-    await app.tap(find.byTooltip('Meal plan'));
+    if (open) await app.tap(find.byTooltip('Meal plan'));
     return app;
   }
 
@@ -417,6 +446,94 @@ void main() {
     _setToday(s + 7);
     await app.tap(find.byTooltip('Meal plan'));
     expect(find.text('No plan running.'), findsOneWidget);
+  });
+
+  group('daily notification', () {
+    List<String> titles(_App app) => [
+      for (final a in app.alerts.upcoming) a.title,
+    ];
+
+    testWidgets('follows the schedule and asks when a plan is applied', (
+      tester,
+    ) async {
+      final app = await _App.start(
+        tester,
+        seed: (db, oats) => db.planDao.savePlan(prepPlan(oats)),
+      );
+      expect(titles(app), isEmpty);
+      expect(app.alerts.asked, 0);
+      await app.tap(find.text('Plans'));
+      await app.tap(find.text('Apply'));
+      await app.tap(find.text('Next week'));
+      await app.tap(find.text('Apply plan'));
+      expect(app.alerts.asked, 1);
+      expect(titles(app), [
+        'Sunday: make Biscoff oats',
+        'Monday: nothing to make',
+        'Wednesday: nothing to make',
+        'Friday: nothing to make',
+      ]);
+      expect(app.alerts.upcoming.first.at, DateTime(2027, 1, 10, 8));
+      await app.tap(find.text('Stop'));
+      await app.tap(find.text('Stop plan'));
+      expect(titles(app), isEmpty);
+    });
+
+    testWidgets('a repeating plan is topped up by just opening the app', (
+      tester,
+    ) async {
+      final app = await _App.start(
+        tester,
+        today: s + 140,
+        open: false,
+        seed: (db, oats) async {
+          final id = await db.planDao.savePlan(prepPlan(oats));
+          await db.planDao.apply(id, startDay: s, repeats: true, today: s);
+        },
+      );
+      expect(titles(app), hasLength(greaterThanOrEqualTo(12)));
+    });
+
+    testWidgets('tapping it opens the schedule, once', (tester) async {
+      final app = await _App.start(tester, open: false, seed: applyPrep);
+      app.alerts.onTap!();
+      await app.settle();
+      expect(find.text('Sun 3 Jan · Today'), findsOneWidget);
+      await app.tap(find.text('Plans'));
+      app.alerts.onTap!();
+      await app.settle();
+      expect(find.text('Sun 3 Jan · Today'), findsOneWidget);
+      await tester.pageBack();
+      await app.settle();
+      expect(find.byTooltip('Meal ideas'), findsOneWidget);
+    });
+
+    testWidgets('settings turn it off, change the time and say if blocked', (
+      tester,
+    ) async {
+      final app = await _App.start(tester, open: false, seed: applyPrep);
+      await app.tap(find.byTooltip('Settings'));
+      expect(find.text('Daily meal plan'), findsOneWidget);
+      expect(find.text('8:00 AM'), findsOneWidget);
+      await _shot(tester, 'plan-10-settings');
+      await app.tap(find.text('Notifications are not allowed'));
+      expect((app.alerts.asked, app.alerts.openedSettings), (1, 1));
+
+      await app.tap(find.text('8:00 AM'));
+      await app.tap(find.text('PM'));
+      await app.tap(find.text('OK'));
+      expect(find.text('8:00 PM'), findsOneWidget);
+      expect(app.alerts.upcoming.first.at.hour, 20);
+
+      await app.tap(find.text('Daily meal plan'));
+      expect(titles(app), isEmpty);
+      expect(find.text('8:00 PM'), findsNothing);
+      app.alerts.isAllowed = true;
+      await app.tap(find.text('Daily meal plan'));
+      expect(app.alerts.asked, 2);
+      expect(titles(app), hasLength(4));
+      expect(find.text('Notifications are not allowed'), findsNothing);
+    });
   });
 
   testWidgets('long names fit with large text, in the dark', (tester) async {
