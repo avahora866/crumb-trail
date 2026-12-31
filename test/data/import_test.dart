@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:crumb_trail/data/database.dart';
+import 'package:crumb_trail/domain/meal_plan.dart';
 import 'package:crumb_trail/data/recipe_import.dart';
 import 'package:crumb_trail/domain/import_builder.dart';
 import 'package:crumb_trail/domain/models.dart';
@@ -16,6 +17,20 @@ String fmt(double a, String u) {
       ? a.toInt().toString()
       : a.toStringAsFixed(1);
   return '$n $u';
+}
+
+/// Takes a current database back to schema 8.
+void _dropPlanTables(sqlite.Database raw) {
+  for (final t in [
+    'schedule_eat',
+    'schedule_make',
+    'plan_run',
+    'plan_item_day',
+    'plan_item',
+    'meal_plan',
+  ]) {
+    raw.execute('DROP TABLE $t');
+  }
 }
 
 void main() {
@@ -257,6 +272,7 @@ void main() {
     raw.execute('ALTER TABLE recipe DROP COLUMN protein');
     raw.execute('ALTER TABLE recipe DROP COLUMN rejected_parent_version_id');
     raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
+    _dropPlanTables(raw);
     raw.execute('PRAGMA user_version = 1');
     raw.close();
 
@@ -289,6 +305,7 @@ void main() {
     raw.execute('ALTER TABLE recipe DROP COLUMN protein');
     raw.execute('ALTER TABLE recipe DROP COLUMN rejected_parent_version_id');
     raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
+    _dropPlanTables(raw);
     raw.execute('PRAGMA user_version = 2');
     raw.close();
 
@@ -316,6 +333,7 @@ void main() {
     raw.execute('DROP TABLE idea');
     raw.execute('ALTER TABLE recipe DROP COLUMN rejected_parent_version_id');
     raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
+    _dropPlanTables(raw);
     raw.execute('PRAGMA user_version = 3');
     raw.close();
 
@@ -340,6 +358,7 @@ void main() {
     raw.execute('ALTER TABLE idea DROP COLUMN link');
     raw.execute('ALTER TABLE recipe DROP COLUMN rejected_parent_version_id');
     raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
+    _dropPlanTables(raw);
     raw.execute('PRAGMA user_version = 4');
     raw.close();
 
@@ -365,6 +384,7 @@ void main() {
     raw.execute('ALTER TABLE idea DROP COLUMN link');
     raw.execute('ALTER TABLE recipe DROP COLUMN rejected_parent_version_id');
     raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
+    _dropPlanTables(raw);
     raw.execute('PRAGMA user_version = 5');
     raw.close();
 
@@ -391,6 +411,7 @@ void main() {
     final raw = sqlite.sqlite3.open(path);
     raw.execute('ALTER TABLE recipe DROP COLUMN rejected_parent_version_id');
     raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
+    _dropPlanTables(raw);
     raw.execute('PRAGMA user_version = 6');
     raw.close();
 
@@ -414,6 +435,7 @@ void main() {
     await fresh.close();
     final raw = sqlite.sqlite3.open(path);
     raw.execute('ALTER TABLE recipe DROP COLUMN rejected_parent_version_id');
+    _dropPlanTables(raw);
     raw.execute('PRAGMA user_version = 7');
     raw.close();
 
@@ -431,6 +453,38 @@ void main() {
     expect(await upgraded.versionDao.behindInfo(child), isNotNull);
     await upgraded.versionDao.rejectParentUpdate(child);
     expect(await upgraded.versionDao.behindInfo(child), isNull);
+    await upgraded.close();
+  });
+
+  test('a schema 8 database is upgraded with the meal plan tables', () async {
+    final dir = await Directory.systemTemp.createTemp('crumb_mig');
+    addTearDown(() => dir.delete(recursive: true));
+    final path = '${dir.path}/old.sqlite';
+    final fresh = AppDatabase(NativeDatabase(File(path)));
+    final id = await fresh.recipeDao.createMaster(name: 'Oats');
+    await fresh.close();
+    final raw = sqlite.sqlite3.open(path);
+    _dropPlanTables(raw);
+    raw.execute('PRAGMA user_version = 8');
+    raw.close();
+
+    final upgraded = AppDatabase(NativeDatabase(File(path)));
+    expect((await upgraded.recipeDao.recipe(id)).name, 'Oats');
+    await upgraded.planDao.savePlan(
+      MealPlan(
+        name: 'Prep',
+        weeks: 1,
+        items: [
+          PlanItem(
+            recipeId: id,
+            meal: Meal.breakfast,
+            days: const [1],
+            servings: 1,
+          ),
+        ],
+      ),
+    );
+    expect((await upgraded.planDao.plans()).single.plan.items, hasLength(1));
     await upgraded.close();
   });
 

@@ -272,10 +272,14 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
           ..where(recipeVersions.recipeId.equals(id));
     final n = await q.map((r) => r.read(bakeCount)).getSingle();
     if ((n ?? 0) > 0) return 'It has bakes. Archive it instead.';
+    if (await attachedDatabase.planDao.usesRecipe(id)) {
+      return 'It is in a meal plan. Archive it instead.';
+    }
     return null;
   }
 
-  /// Deletes a leaf recipe with no bakes, with all its branches and versions.
+  /// Deletes a leaf recipe with no bakes that is in no meal plan, with all
+  /// its branches and versions.
   Future<void> deleteRecipe(int id) => transaction(() async {
     final blocker = await deleteBlocker(id);
     if (blocker != null) throw StateError(blocker);

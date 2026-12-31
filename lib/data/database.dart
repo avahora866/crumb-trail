@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import 'daos/bake_dao.dart';
 import 'daos/idea_dao.dart';
+import 'daos/plan_dao.dart';
 import 'daos/recipe_dao.dart';
 import 'daos/tag_dao.dart';
 import 'daos/version_dao.dart';
@@ -25,8 +26,14 @@ part 'database.g.dart';
     IdeaTags,
     RecipeTagNames,
     RecipeTags,
+    MealPlans,
+    PlanItems,
+    PlanItemDays,
+    PlanRuns,
+    ScheduleMakes,
+    ScheduleEats,
   ],
-  daos: [RecipeDao, VersionDao, BakeDao, IdeaDao, TagDao],
+  daos: [RecipeDao, VersionDao, BakeDao, IdeaDao, TagDao, PlanDao],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e, {int Function()? clock})
@@ -34,7 +41,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Bumped with every migration; also written to SQLite's user_version, which
   /// backup import checks before replacing the database.
-  static const currentSchemaVersion = 8;
+  static const currentSchemaVersion = 9;
 
   final int Function() _clock;
 
@@ -73,6 +80,16 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 8) {
         await m.addColumn(recipes, recipes.rejectedParentVersionId);
+      }
+      if (from < 9) {
+        await m.createTable(mealPlans);
+        await m.createTable(planItems);
+        await m.createTable(planItemDays);
+        await m.createTable(planRuns);
+        await m.createTable(scheduleMakes);
+        await m.createTable(scheduleEats);
+        await m.createIndex(idxScheduleMakeRun);
+        await m.createIndex(idxScheduleEatMake);
       }
     },
     beforeOpen: (details) async {
