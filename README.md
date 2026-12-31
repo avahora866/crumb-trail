@@ -102,6 +102,15 @@ on the phone: there is no account and no server.
   Tap a tag at the top to filter the list. **Start recipe** opens the editor with the
   idea's name, and the idea leaves the list once that recipe is saved. Ideas are
   included in backups.
+- **Meal plan.** The calendar on the home screen opens it. A **plan** is 1 to 4 weeks
+  (Sunday to Saturday) of recipes, each with the days you eat it and when you make it:
+  fresh each day, or ahead, e.g. made on Sunday for Monday, Wednesday and Friday.
+  **Apply** copies a plan onto the calendar from a week you pick, once or repeating until
+  you stop it. One plan runs at a time, and one more can be lined up to follow it. The
+  **Schedule** lists what to make and what to eat each day; tick a make when it's done.
+  Moving, swapping or skipping something there never changes the saved plan. Saving a
+  change to the running plan asks whether to update the days ahead too. A recipe in a
+  plan or on the schedule can be archived but not deleted. Plans are included in backups.
 - **Paste a recipe.** Paste or share text from another app to create a recipe, or paste a
   new version of an existing one (see below).
 - **Units.** Amounts are stored in grams, millilitres, pieces, teaspoons, tablespoons or
@@ -118,10 +127,10 @@ SQLite through Drift, navigation uses go_router. Backups use `archive`, `file_pi
 
 | Layer  | Where | What |
 |--------|-------|------|
-| Domain | `lib/domain/` | Pure Dart, no Flutter: `models.dart`, `resolver.dart` (`ChainBuilder`, `Resolver`), `version_diff.dart`, `recipe_parser.dart`, `step_timers.dart`, `import_builder.dart`, `step_text.dart` |
-| Data   | `lib/data/` | Drift tables (the eight tables of the design, plus `idea`, `idea_tag`, `recipe_tag_name` and `recipe_tag`), DAOs (`RecipeDao`, `VersionDao`, `BakeDao`, `IdeaDao`, `TagDao`) and `recipe_import.dart`, which saves a pasted recipe |
+| Domain | `lib/domain/` | Pure Dart, no Flutter: `models.dart`, `resolver.dart` (`ChainBuilder`, `Resolver`), `version_diff.dart`, `recipe_parser.dart`, `step_timers.dart`, `import_builder.dart`, `step_text.dart`, `meal_plan.dart` (lays a plan onto dates) |
+| Data   | `lib/data/` | Drift tables (the eight tables of the design, plus `idea`, `idea_tag`, `recipe_tag_name`, `recipe_tag`, and six for meal plans: `meal_plan`, `plan_item`, `plan_item_day`, `plan_run`, `schedule_make`, `schedule_eat`), DAOs (`RecipeDao`, `VersionDao`, `BakeDao`, `IdeaDao`, `TagDao`, `PlanDao`) and `recipe_import.dart`, which saves a pasted recipe |
 | State  | `lib/state/` | Riverpod providers. Each write bumps `dbRevisionProvider`, so read providers refetch. App settings are in `settings.dart`. |
-| UI     | `lib/ui/` | Recipe list (search, favourites), detail, editor, branches & history, compare, bake log, accept update, paste, meal ideas, settings |
+| UI     | `lib/ui/` | Recipe list (search, favourites), detail, editor, branches & history, compare, bake log, accept update, paste, meal ideas, meal plan, settings |
 | Backup | `lib/backup/` | Zip export (`VACUUM INTO` + photos + manifest), validated import |
 
 Android code (`android/`) adds the share-to-app intent (`MainActivity.kt`) and the Auto
@@ -145,12 +154,12 @@ There is nothing to configure for debug builds. The app keeps its database
 
 ```sh
 flutter analyze
-flutter test           # resolver, parser, DAO, import, backup, settings, ideas, tags, home and UI flow tests
+flutter test           # resolver, parser, DAO, import, backup, settings, ideas, tags, meal plan, home and UI flow tests
 ```
 
 Widget tests run headless. Set `SCREENSHOT_DIR` to a folder to have `app_flow_test.dart`,
-`import_flow_test.dart`, `labels_flow_test.dart`, `home_flow_test.dart` and
-`detail_flow_test.dart` save a PNG of each screen; they load the Material fonts from
+`import_flow_test.dart`, `labels_flow_test.dart`, `home_flow_test.dart`,
+`meal_plan_flow_test.dart` and `detail_flow_test.dart` save a PNG of each screen; they load the Material fonts from
 `$FLUTTER_ROOT/bin/cache/artifacts/material_fonts`.
 
 ## Signing

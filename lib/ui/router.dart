@@ -9,6 +9,8 @@ import 'history_screen.dart';
 import 'ideas_screen.dart';
 import 'import_screen.dart';
 import 'home_screen.dart';
+import 'meal_plan_screen.dart';
+import 'plan_editor_screen.dart';
 import 'recipe_detail_screen.dart';
 import 'settings_screen.dart';
 import 'tags_screen.dart';
@@ -52,6 +54,17 @@ GoRouter buildRouter() => GoRouter(
         GoRoute(
           path: ':id',
           builder: (c, s) => IdeaEditScreen(ideaId: _id(s)),
+        ),
+      ],
+    ),
+    GoRoute(
+      path: '/plan',
+      builder: (c, s) => const MealPlanScreen(),
+      routes: [
+        GoRoute(path: 'new', builder: (c, s) => const PlanEditorScreen()),
+        GoRoute(
+          path: 'edit/:id',
+          builder: (c, s) => PlanEditorScreen(planId: _id(s)),
         ),
       ],
     ),
