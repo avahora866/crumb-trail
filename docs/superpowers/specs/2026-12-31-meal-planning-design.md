@@ -1,6 +1,6 @@
 # Meal planning: design
 
-Status: waiting for approval.
+Status: approved 2026-12-31.
 
 ## Intent
 Plan what to eat on which day **and** what to make on which day, because one
@@ -88,7 +88,7 @@ A calendar button on the home bar opens **Meal plan**, with two tabs.
   to the bake log; "I made this" still does that.
 - Meal menu: **Move** to another day, **Swap recipe**, **Skip**. Make menu:
   **Move**, **Change servings**, **Swap recipe** (changes all its meals).
-- Skipping a meal takes one serving off an unticked make. A make with no meals
+- Skipping a meal takes one serving off an unticked make. An unticked make with no meals
   left is removed.
 - Swapping one meal of a shared make gives that meal its own make, that day.
 - A make cannot land after its first meal: the app refuses and says why.
