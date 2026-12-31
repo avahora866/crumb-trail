@@ -352,6 +352,24 @@ void main() {
     expect(m.row.day, s + 1);
   });
 
+  testWidgets('a make with no meals left cannot be moved', (tester) async {
+    final app = await _App.start(
+      tester,
+      seed: (db, oats) async {
+        await applyPrep(db, oats);
+        final m = (await db.planDao.schedule()).single;
+        await db.planDao.setDone(m.row.id, true);
+        for (final e in m.eats) {
+          await db.planDao.skipEat(e.id);
+        }
+      },
+    );
+    expect(find.text('no meals left'), findsOneWidget);
+    await app.tap(find.byTooltip('Make options'));
+    expect(find.text('Change servings'), findsOneWidget);
+    expect(find.text('Move'), findsNothing);
+  });
+
   testWidgets('earlier days are above today', (tester) async {
     final app = await _App.start(tester, today: s + 4, seed: applyPrep);
     expect(find.text('Thu 7 Jan · Today'), findsOneWidget);

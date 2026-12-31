@@ -198,4 +198,19 @@ void main() {
       ],
     );
   });
+
+  test('trimToWeeks takes a serving off a batch for each day lost', () {
+    List<int> servings(PlanItem i) => [
+      for (final t in trimToWeeks(plan([i], weeks: 2), 1).items) t.servings,
+    ];
+    expect(servings(oats.copyWith(days: [1, 3, 8, 10], servings: 4)), [2]);
+    expect(servings(oats.copyWith(days: [1, 8, 10], servings: 2)), [1]);
+    const fresh = PlanItem(
+      recipeId: 2,
+      meal: Meal.dinner,
+      days: [1, 8],
+      servings: 4,
+    );
+    expect(servings(fresh), [4]);
+  });
 }

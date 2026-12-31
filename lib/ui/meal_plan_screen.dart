@@ -384,13 +384,17 @@ class _MakeRow extends ConsumerWidget {
               PopupMenuButton<String>(
                 tooltip: 'Make options',
                 onSelected: (v) => _onMenu(context, dao, r, v),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'move', child: Text('Move')),
-                  PopupMenuItem(
+                itemBuilder: (_) => [
+                  if (make.eats.isNotEmpty)
+                    const PopupMenuItem(value: 'move', child: Text('Move')),
+                  const PopupMenuItem(
                     value: 'servings',
                     child: Text('Change servings'),
                   ),
-                  PopupMenuItem(value: 'swap', child: Text('Swap recipe')),
+                  const PopupMenuItem(
+                    value: 'swap',
+                    child: Text('Swap recipe'),
+                  ),
                 ],
               ),
           ],
@@ -412,9 +416,7 @@ class _MakeRow extends ConsumerWidget {
           context,
           initial: row.day,
           first: r.startDay,
-          last: _isFresh(make) || make.eats.isEmpty
-              ? r.laidUntil
-              : make.eats.first.day,
+          last: _isFresh(make) ? r.laidUntil : make.eats.first.day,
         );
         if (day == null || !context.mounted) return;
         await guarded(context, () => dao.moveMake(row.id, day));

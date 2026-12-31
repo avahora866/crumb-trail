@@ -93,23 +93,25 @@ String? planItemProblem(PlanItem i, int weeks) {
   return null;
 }
 
-/// [p] with [weeks] weeks: days past the end go, and items left with none.
-MealPlan trimToWeeks(MealPlan p, int weeks) => MealPlan(
-  name: p.name,
-  weeks: weeks,
-  items: [
-    for (final i in p.items)
-      if (i.everyWeek)
-        i
-      else if (i.days.any((d) => d < weeks * 7))
-        i.copyWith(
-          days: [
-            for (final d in i.days)
-              if (d < weeks * 7) d,
-          ],
-        ),
-  ],
-);
+/// [p] with [weeks] weeks: days past the end go, and items left with none. A
+/// batch makes one serving less for each day it loses.
+MealPlan trimToWeeks(MealPlan p, int weeks) {
+  final items = <PlanItem>[];
+  for (final i in p.items) {
+    if (i.everyWeek) {
+      items.add(i);
+      continue;
+    }
+    final days = [
+      for (final d in i.days)
+        if (d < weeks * 7) d,
+    ];
+    if (days.isEmpty) continue;
+    final lost = i.makeDay == null ? 0 : i.days.length - days.length;
+    items.add(i.copyWith(days: days, servings: max(1, i.servings - lost)));
+  }
+  return MealPlan(name: p.name, weeks: weeks, items: items);
+}
 
 /// One cook on a real date and the dates its food is eaten.
 class LaidMake {

@@ -34,6 +34,8 @@ class ApplyEffect {
   const ApplyEffect(this.replaces, {required this.losesMadeFood});
 }
 
+typedef _MadeMeal = ({int day, String meal, int recipeId});
+
 /// Days a repeating plan is kept laid out, today included.
 const _daysAhead = 28;
 
@@ -103,7 +105,8 @@ class PlanDao extends DatabaseAccessor<AppDatabase> with _$PlanDaoMixin {
     );
   }
 
-  /// Saves a new plan, or replaces plan [id]. Applied days are not touched.
+  /// Saves a new plan, or replaces plan [id]. Applied days are not
+  /// touched, but show the new name.
   Future<int> savePlan(MealPlan p, {int? id}) => transaction(() async {
     final name = p.name.trim();
     if (name.isEmpty) throw StateError('A meal plan needs a name');
@@ -127,6 +130,9 @@ class PlanDao extends DatabaseAccessor<AppDatabase> with _$PlanDaoMixin {
       planId = id;
       await (update(mealPlans)..where((m) => m.id.equals(id))).write(
         MealPlansCompanion(name: Value(name), weeks: Value(p.weeks)),
+      );
+      await (update(planRuns)..where((r) => r.planId.equals(id))).write(
+        PlanRunsCompanion(name: Value(name)),
       );
       await _deleteItems(id);
     }
@@ -355,9 +361,15 @@ class PlanDao extends DatabaseAccessor<AppDatabase> with _$PlanDaoMixin {
     for (var r in await runs(today)) {
       if (r.planId != planId) continue;
       final from = max(today + 1, r.startDay);
+      final made = await _madeMeals(r.id, from);
       if (!r.repeats) {
-        // Follow the plan's new length, but today stays part of the run.
-        final end = max(r.startDay + p.length - 1, today);
+        // Follow the plan's new length, but today and the meals of food
+        // already made stay part of the run.
+        final end = [
+          r.startDay + p.length - 1,
+          today,
+          for (final m in made) m.day,
+        ].reduce(max);
         await (update(planRuns)..where((x) => x.id.equals(r.id))).write(
           PlanRunsCompanion(plannedEnd: Value(end)),
         );
@@ -373,7 +385,7 @@ class PlanDao extends DatabaseAccessor<AppDatabase> with _$PlanDaoMixin {
         last: last,
         earliestMake: max(today, r.startDay),
       );
-      final covered = _coveredByMade(laid, await _madeMeals(r.id, from));
+      final covered = _coveredByMade(laid, made);
       for (final m in laid) {
         final open = [
           for (final d in m.eatDays)
@@ -396,44 +408,44 @@ class PlanDao extends DatabaseAccessor<AppDatabase> with _$PlanDaoMixin {
     }
   });
 
-  /// Recipes of the meals from day [from] on whose food is made, by day and
-  /// meal.
-  Future<Map<(int, String), List<int>>> _madeMeals(int runId, int from) async {
-    final out = <(int, String), List<int>>{};
-    for (final (make, eats) in await _makesOf(runId)) {
-      if (!make.done) continue;
-      for (final e in eats) {
-        if (e.day < from) continue;
-        out.putIfAbsent((e.day, make.meal), () => []).add(make.recipeId);
-      }
-    }
-    return out;
-  }
+  /// The meals from day [from] on whose food is made.
+  Future<List<_MadeMeal>> _madeMeals(int runId, int from) async => [
+    for (final (make, eats) in await _makesOf(runId))
+      if (make.done)
+        for (final e in eats)
+          if (e.day >= from)
+            (day: e.day, meal: make.meal, recipeId: make.recipeId),
+  ];
 
   /// The planned meals that food already made takes the place of. Each made
-  /// meal covers one: the same recipe if planned, else the first for that
-  /// day and meal.
+  /// meal covers one: the same recipe that day, else that recipe in the same
+  /// week (the meal was moved), else whatever is planned for that day and
+  /// meal (the plan has another recipe now).
   static Set<(LaidMake, int)> _coveredByMade(
     List<LaidMake> laid,
-    Map<(int, String), List<int>> made,
+    List<_MadeMeal> made,
   ) {
     final covered = <(LaidMake, int)>{};
-    for (final sameRecipe in [true, false]) {
+    final left = [...made];
+    void match(bool Function(_MadeMeal made, LaidMake m, int day) fits) {
       for (final m in laid) {
         for (final d in m.eatDays) {
-          final left = made[(d, m.meal.name)];
-          if (left == null || left.isEmpty || covered.contains((m, d))) {
-            continue;
-          }
-          if (sameRecipe) {
-            if (left.remove(m.recipeId)) covered.add((m, d));
-          } else {
-            left.removeLast();
-            covered.add((m, d));
-          }
+          if (covered.contains((m, d))) continue;
+          final i = left.indexWhere(
+            (x) => x.meal == m.meal.name && fits(x, m, d),
+          );
+          if (i < 0) continue;
+          left.removeAt(i);
+          covered.add((m, d));
         }
       }
     }
+
+    match((x, m, d) => x.recipeId == m.recipeId && x.day == d);
+    match(
+      (x, m, d) => x.recipeId == m.recipeId && weekStart(x.day) == weekStart(d),
+    );
+    match((x, m, d) => x.day == d);
     return covered;
   }
 
@@ -566,8 +578,14 @@ class PlanDao extends DatabaseAccessor<AppDatabase> with _$PlanDaoMixin {
     }
   }
 
-  Future<void> setDone(int makeId, bool done) =>
-      _writeMake(makeId, ScheduleMakesCompanion(done: Value(done)));
+  /// Ticks or unticks a make. Unticking one with no meals left removes it.
+  Future<void> setDone(int makeId, bool done) => transaction(() async {
+    if (!done && (await _eatsOf(makeId)).isEmpty) {
+      await (delete(scheduleMakes)..where((m) => m.id.equals(makeId))).go();
+    } else {
+      await _writeMake(makeId, ScheduleMakesCompanion(done: Value(done)));
+    }
+  });
 
   Future<void> setServings(int makeId, int servings) async {
     if (servings < 1) throw StateError('Servings must be at least 1');
@@ -581,10 +599,12 @@ class PlanDao extends DatabaseAccessor<AppDatabase> with _$PlanDaoMixin {
   Future<void> skipEat(int eatId) =>
       transaction(() async => _removeEat(await _eat(eatId)));
 
-  /// Another recipe for one meal, made fresh that day.
+  /// Another recipe for one meal, made fresh that day. A meal that was fresh
+  /// already keeps its servings.
   Future<void> swapEat(int eatId, int recipeId) => transaction(() async {
     final e = await _eat(eatId);
     final make = await _make(e.makeId);
+    final wasFresh = make.day == e.day && (await _eatsOf(make.id)).length == 1;
     await _removeEat(e);
     await _insertMake(
       make.runId,
@@ -592,7 +612,7 @@ class PlanDao extends DatabaseAccessor<AppDatabase> with _$PlanDaoMixin {
         recipeId: recipeId,
         meal: Meal.values.byName(make.meal),
         day: e.day,
-        servings: 1,
+        servings: wasFresh ? make.servings : 1,
         eatDays: [e.day],
       ),
     );

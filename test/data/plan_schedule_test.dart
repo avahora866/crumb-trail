@@ -362,6 +362,48 @@ void main() {
     expect(await lines(), before);
   });
 
+  test('renaming a plan renames it on the schedule', () async {
+    final id = await save('A', [prep(oats)]);
+    await dao.apply(id, startDay: s, repeats: false, today: s);
+    await dao.savePlan(
+      MealPlan(name: ' Bulk ', weeks: 1, items: [prep(oats)]),
+      id: id,
+    );
+    expect(await names(s), ['Bulk']);
+    expect((await dao.applyEffect(s, s)).replaces, ['Bulk']);
+  });
+
+  test('updating does not add back a made meal that was moved', () async {
+    final id = await save('A', [prep(oats)]);
+    await dao.apply(id, startDay: s, repeats: false, today: s);
+    final m = await make('Oats');
+    await dao.setDone(m.row.id, true);
+    await dao.moveEat(m.eats[1].id, s + 4);
+    await dao.updateAhead(id, s);
+    expect(await lines(), ['Oats 0 x3 done: 1,4,5']);
+  });
+
+  test('made food keeps its meals when the plan gets shorter', () async {
+    final batch = PlanItem(
+      recipeId: oats,
+      meal: Meal.breakfast,
+      days: const [1, 9],
+      makeDay: 0,
+      servings: 2,
+    );
+    final id = await save('A', [batch], weeks: 2);
+    await dao.apply(id, startDay: s, repeats: false, today: s);
+    await dao.setDone((await make('Oats')).row.id, true);
+    await dao.savePlan(
+      trimToWeeks(MealPlan(name: 'A', weeks: 2, items: [batch]), 1),
+      id: id,
+    );
+    await dao.updateAhead(id, s);
+    expect(await lines(), ['Oats 0 x2 done: 1,9']);
+    final run = (await dao.runs(s + 8)).single;
+    expect(run.laidUntil, s + 9);
+  });
+
   test('deleting a running plan keeps its schedule', () async {
     final id = await save('A', [prep(oats)]);
     await dao.apply(id, startDay: s, repeats: true, today: s);
@@ -439,6 +481,21 @@ void main() {
         'Eggs 3 x1: 3',
       ]);
       expect((await make('Eggs')).row.meal, 'breakfast');
+    });
+
+    test('unticking a make with no meals left removes it', () async {
+      final m = (await make('Chilli')).row.id;
+      await dao.setDone(m, true);
+      await dao.skipEat(await eat('Chilli', 2));
+      expect(await lines(), contains('Chilli 2 x1 done: '));
+      await dao.setDone(m, false);
+      expect(await lines(), ['Oats 0 x3: 1,3,5']);
+    });
+
+    test('swapping a fresh meal keeps its servings', () async {
+      await dao.setServings((await make('Chilli')).row.id, 4);
+      await dao.swapEat(await eat('Chilli', 2), eggs);
+      expect(await lines(), ['Oats 0 x3: 1,3,5', 'Eggs 2 x4: 2']);
     });
 
     test('swapping a make changes all its meals', () async {
