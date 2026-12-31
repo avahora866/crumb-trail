@@ -324,6 +324,10 @@ class PlanRuns extends Table {
   IntColumn get startDay => integer().named('start_day')();
   BoolColumn get repeats => boolean()();
 
+  /// The last day of a plan applied once, fixed when it is laid out so later
+  /// edits to the saved plan cannot move it; NULL when [repeats].
+  IntColumn get plannedEnd => integer().named('planned_end').nullable()();
+
   /// The last day already copied onto the schedule.
   IntColumn get laidUntil => integer().named('laid_until')();
 

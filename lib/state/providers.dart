@@ -377,11 +377,19 @@ final recipeTagsProvider = FutureProvider(
 
 // ------------------------------------------------------------- meal plans
 
-/// Today as a day number. A function, so it is right after midnight too.
-final todayProvider = Provider<int Function()>(
-  (ref) =>
-      () => dayOf(DateTime.now()),
-);
+/// The current time. Overridden in tests.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// Today as a day number. [refresh] it when the date may have changed.
+class Today extends Notifier<int> {
+  @override
+  int build() => dayOf(ref.watch(clockProvider)());
+
+  /// Reads the clock again and returns today.
+  int refresh() => state = dayOf(ref.read(clockProvider)());
+}
+
+final todayProvider = NotifierProvider<Today, int>(Today.new);
 
 final plansProvider = FutureProvider((ref) => watchDb(ref).planDao.plans());
 
@@ -394,8 +402,8 @@ final scheduleProvider = FutureProvider(
 final planRunsProvider = FutureProvider((ref) async {
   final dao = watchDb(ref).planDao;
   return [
-    for (final r in await dao.runs(ref.watch(todayProvider)()))
-      (run: r, lastDay: await dao.lastDay(r)),
+    for (final r in await dao.runs(ref.watch(todayProvider)))
+      (run: r, lastDay: dao.lastDay(r)),
   ];
 });
 

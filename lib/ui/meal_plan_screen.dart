@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -26,19 +28,36 @@ class MealPlanScreen extends ConsumerStatefulWidget {
 }
 
 class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
+  late final AppLifecycleListener _lifecycle;
+  late final Timer _clock;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      guarded(
-        context,
-        () => ref
-            .read(databaseProvider)
-            .planDao
-            .ensureLaid(ref.read(todayProvider)()),
-      );
+    // The screen may be left open overnight, on screen or in the background.
+    _lifecycle = AppLifecycleListener(onResume: _refresh);
+    _clock = Timer.periodic(const Duration(minutes: 1), (_) {
+      final today = dayOf(ref.read(clockProvider)());
+      if (today != ref.read(todayProvider)) _refresh();
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _clock.cancel();
+    super.dispose();
+  }
+
+  /// Moves on to the current day and fills in a repeating plan.
+  void _refresh() {
+    if (!mounted) return;
+    final today = ref.read(todayProvider.notifier).refresh();
+    guarded(
+      context,
+      () => ref.read(databaseProvider).planDao.ensureLaid(today),
+    );
   }
 
   @override
@@ -93,7 +112,7 @@ class _ScheduleTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final today = ref.watch(todayProvider)();
+    final today = ref.watch(todayProvider);
     final runs = ref.watch(planRunsProvider).value ?? const <_Run>[];
     return AsyncBody(
       value: ref.watch(scheduleProvider),
@@ -190,9 +209,10 @@ class _RunHeader extends ConsumerWidget {
             action: 'Stop plan',
           );
           if (!ok || !context.mounted) return;
+          final now = ref.read(todayProvider.notifier).refresh();
           await guarded(
             context,
-            () => ref.read(databaseProvider).planDao.stop(r.id, today),
+            () => ref.read(databaseProvider).planDao.stop(r.id, now),
           );
         },
         child: const Text('Stop'),
@@ -509,7 +529,7 @@ class _PlansTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final today = ref.watch(todayProvider)();
+    final today = ref.watch(todayProvider);
     final runs = ref.watch(planRunsProvider).value ?? const <_Run>[];
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
@@ -649,7 +669,7 @@ class _PlanRow extends ConsumerWidget {
       showMessage(context, 'Add a meal to this plan first');
       return;
     }
-    final today = ref.read(todayProvider)();
+    final today = ref.read(todayProvider.notifier).refresh();
     final dao = ref.read(databaseProvider).planDao;
     final choice = await showModalBottomSheet<({int start, bool repeats})>(
       context: context,

@@ -60,6 +60,14 @@ final _shotKey = GlobalKey();
 /// Sunday 3 Jan 2027, the day the app believes it is.
 final s = dayOf(DateTime(2027, 1, 3));
 
+late DateTime _now;
+
+/// Noon on [day].
+void _setToday(int day) {
+  final d = dateOf(day);
+  _now = DateTime(d.year, d.month, d.day, 12);
+}
+
 /// The running app with its database and one recipe, "Biscoff oats".
 class _App {
   _App(this.tester, this.db, this.oats);
@@ -76,6 +84,7 @@ class _App {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     if (_shotDir != null) await tester.runAsync(_loadFonts);
+    _setToday(today ?? s);
     final docs = await tester.runAsync(
       () => Directory.systemTemp.createTemp('crumb_plan'),
     );
@@ -101,7 +110,7 @@ class _App {
             AppPaths(docsDir: docs!, dbPath: p.join(docs.path, 'x.sqlite')),
           ),
           databaseOpenerProvider.overrideWithValue(() => db),
-          todayProvider.overrideWithValue(() => today ?? s),
+          clockProvider.overrideWithValue(() => _now),
         ],
         child: RepaintBoundary(
           key: _shotKey,
@@ -366,6 +375,30 @@ void main() {
     );
     expect(find.text('repeats'), findsOneWidget);
     expect(find.text('for Mon, Wed, Fri'), findsWidgets);
+  });
+
+  testWidgets('the schedule moves on to the new day when left open', (
+    tester,
+  ) async {
+    final app = await _App.start(tester, seed: applyPrep);
+    expect(find.text('Sun 3 Jan · Today'), findsOneWidget);
+    // Resumed the next morning.
+    _setToday(s + 1);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await app.settle();
+    expect(find.text('Mon 4 Jan · Today'), findsOneWidget);
+    // Still on screen over midnight.
+    _setToday(s + 2);
+    await tester.pump(const Duration(minutes: 1));
+    await app.settle();
+    expect(find.text('Tue 5 Jan · Today'), findsOneWidget);
+    // Opened again after the plan has ended.
+    await tester.pageBack();
+    await app.settle();
+    _setToday(s + 7);
+    await app.tap(find.byTooltip('Meal plan'));
+    expect(find.text('No plan running.'), findsOneWidget);
   });
 
   testWidgets('long names fit with large text, in the dark', (tester) async {

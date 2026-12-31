@@ -5754,6 +5754,17 @@ class $PlanRunsTable extends PlanRuns
       'CHECK ("repeats" IN (0, 1))',
     ),
   );
+  static const VerificationMeta _plannedEndMeta = const VerificationMeta(
+    'plannedEnd',
+  );
+  @override
+  late final GeneratedColumn<int> plannedEnd = GeneratedColumn<int>(
+    'planned_end',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _laidUntilMeta = const VerificationMeta(
     'laidUntil',
   );
@@ -5781,6 +5792,7 @@ class $PlanRunsTable extends PlanRuns
     name,
     startDay,
     repeats,
+    plannedEnd,
     laidUntil,
     endDay,
   ];
@@ -5829,6 +5841,12 @@ class $PlanRunsTable extends PlanRuns
     } else if (isInserting) {
       context.missing(_repeatsMeta);
     }
+    if (data.containsKey('planned_end')) {
+      context.handle(
+        _plannedEndMeta,
+        plannedEnd.isAcceptableOrUnknown(data['planned_end']!, _plannedEndMeta),
+      );
+    }
     if (data.containsKey('laid_until')) {
       context.handle(
         _laidUntilMeta,
@@ -5872,6 +5890,10 @@ class $PlanRunsTable extends PlanRuns
         DriftSqlType.bool,
         data['${effectivePrefix}repeats'],
       )!,
+      plannedEnd: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}planned_end'],
+      ),
       laidUntil: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}laid_until'],
@@ -5898,6 +5920,10 @@ class PlanRunRow extends DataClass implements Insertable<PlanRunRow> {
   final int startDay;
   final bool repeats;
 
+  /// The last day of a plan applied once, fixed when it is laid out so later
+  /// edits to the saved plan cannot move it; NULL when [repeats].
+  final int? plannedEnd;
+
   /// The last day already copied onto the schedule.
   final int laidUntil;
 
@@ -5909,6 +5935,7 @@ class PlanRunRow extends DataClass implements Insertable<PlanRunRow> {
     required this.name,
     required this.startDay,
     required this.repeats,
+    this.plannedEnd,
     required this.laidUntil,
     this.endDay,
   });
@@ -5922,6 +5949,9 @@ class PlanRunRow extends DataClass implements Insertable<PlanRunRow> {
     map['name'] = Variable<String>(name);
     map['start_day'] = Variable<int>(startDay);
     map['repeats'] = Variable<bool>(repeats);
+    if (!nullToAbsent || plannedEnd != null) {
+      map['planned_end'] = Variable<int>(plannedEnd);
+    }
     map['laid_until'] = Variable<int>(laidUntil);
     if (!nullToAbsent || endDay != null) {
       map['end_day'] = Variable<int>(endDay);
@@ -5938,6 +5968,9 @@ class PlanRunRow extends DataClass implements Insertable<PlanRunRow> {
       name: Value(name),
       startDay: Value(startDay),
       repeats: Value(repeats),
+      plannedEnd: plannedEnd == null && nullToAbsent
+          ? const Value.absent()
+          : Value(plannedEnd),
       laidUntil: Value(laidUntil),
       endDay: endDay == null && nullToAbsent
           ? const Value.absent()
@@ -5956,6 +5989,7 @@ class PlanRunRow extends DataClass implements Insertable<PlanRunRow> {
       name: serializer.fromJson<String>(json['name']),
       startDay: serializer.fromJson<int>(json['startDay']),
       repeats: serializer.fromJson<bool>(json['repeats']),
+      plannedEnd: serializer.fromJson<int?>(json['plannedEnd']),
       laidUntil: serializer.fromJson<int>(json['laidUntil']),
       endDay: serializer.fromJson<int?>(json['endDay']),
     );
@@ -5969,6 +6003,7 @@ class PlanRunRow extends DataClass implements Insertable<PlanRunRow> {
       'name': serializer.toJson<String>(name),
       'startDay': serializer.toJson<int>(startDay),
       'repeats': serializer.toJson<bool>(repeats),
+      'plannedEnd': serializer.toJson<int?>(plannedEnd),
       'laidUntil': serializer.toJson<int>(laidUntil),
       'endDay': serializer.toJson<int?>(endDay),
     };
@@ -5980,6 +6015,7 @@ class PlanRunRow extends DataClass implements Insertable<PlanRunRow> {
     String? name,
     int? startDay,
     bool? repeats,
+    Value<int?> plannedEnd = const Value.absent(),
     int? laidUntil,
     Value<int?> endDay = const Value.absent(),
   }) => PlanRunRow(
@@ -5988,6 +6024,7 @@ class PlanRunRow extends DataClass implements Insertable<PlanRunRow> {
     name: name ?? this.name,
     startDay: startDay ?? this.startDay,
     repeats: repeats ?? this.repeats,
+    plannedEnd: plannedEnd.present ? plannedEnd.value : this.plannedEnd,
     laidUntil: laidUntil ?? this.laidUntil,
     endDay: endDay.present ? endDay.value : this.endDay,
   );
@@ -5998,6 +6035,9 @@ class PlanRunRow extends DataClass implements Insertable<PlanRunRow> {
       name: data.name.present ? data.name.value : this.name,
       startDay: data.startDay.present ? data.startDay.value : this.startDay,
       repeats: data.repeats.present ? data.repeats.value : this.repeats,
+      plannedEnd: data.plannedEnd.present
+          ? data.plannedEnd.value
+          : this.plannedEnd,
       laidUntil: data.laidUntil.present ? data.laidUntil.value : this.laidUntil,
       endDay: data.endDay.present ? data.endDay.value : this.endDay,
     );
@@ -6011,6 +6051,7 @@ class PlanRunRow extends DataClass implements Insertable<PlanRunRow> {
           ..write('name: $name, ')
           ..write('startDay: $startDay, ')
           ..write('repeats: $repeats, ')
+          ..write('plannedEnd: $plannedEnd, ')
           ..write('laidUntil: $laidUntil, ')
           ..write('endDay: $endDay')
           ..write(')'))
@@ -6018,8 +6059,16 @@ class PlanRunRow extends DataClass implements Insertable<PlanRunRow> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, planId, name, startDay, repeats, laidUntil, endDay);
+  int get hashCode => Object.hash(
+    id,
+    planId,
+    name,
+    startDay,
+    repeats,
+    plannedEnd,
+    laidUntil,
+    endDay,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -6029,6 +6078,7 @@ class PlanRunRow extends DataClass implements Insertable<PlanRunRow> {
           other.name == this.name &&
           other.startDay == this.startDay &&
           other.repeats == this.repeats &&
+          other.plannedEnd == this.plannedEnd &&
           other.laidUntil == this.laidUntil &&
           other.endDay == this.endDay);
 }
@@ -6039,6 +6089,7 @@ class PlanRunsCompanion extends UpdateCompanion<PlanRunRow> {
   final Value<String> name;
   final Value<int> startDay;
   final Value<bool> repeats;
+  final Value<int?> plannedEnd;
   final Value<int> laidUntil;
   final Value<int?> endDay;
   const PlanRunsCompanion({
@@ -6047,6 +6098,7 @@ class PlanRunsCompanion extends UpdateCompanion<PlanRunRow> {
     this.name = const Value.absent(),
     this.startDay = const Value.absent(),
     this.repeats = const Value.absent(),
+    this.plannedEnd = const Value.absent(),
     this.laidUntil = const Value.absent(),
     this.endDay = const Value.absent(),
   });
@@ -6056,6 +6108,7 @@ class PlanRunsCompanion extends UpdateCompanion<PlanRunRow> {
     required String name,
     required int startDay,
     required bool repeats,
+    this.plannedEnd = const Value.absent(),
     required int laidUntil,
     this.endDay = const Value.absent(),
   }) : name = Value(name),
@@ -6068,6 +6121,7 @@ class PlanRunsCompanion extends UpdateCompanion<PlanRunRow> {
     Expression<String>? name,
     Expression<int>? startDay,
     Expression<bool>? repeats,
+    Expression<int>? plannedEnd,
     Expression<int>? laidUntil,
     Expression<int>? endDay,
   }) {
@@ -6077,6 +6131,7 @@ class PlanRunsCompanion extends UpdateCompanion<PlanRunRow> {
       if (name != null) 'name': name,
       if (startDay != null) 'start_day': startDay,
       if (repeats != null) 'repeats': repeats,
+      if (plannedEnd != null) 'planned_end': plannedEnd,
       if (laidUntil != null) 'laid_until': laidUntil,
       if (endDay != null) 'end_day': endDay,
     });
@@ -6088,6 +6143,7 @@ class PlanRunsCompanion extends UpdateCompanion<PlanRunRow> {
     Value<String>? name,
     Value<int>? startDay,
     Value<bool>? repeats,
+    Value<int?>? plannedEnd,
     Value<int>? laidUntil,
     Value<int?>? endDay,
   }) {
@@ -6097,6 +6153,7 @@ class PlanRunsCompanion extends UpdateCompanion<PlanRunRow> {
       name: name ?? this.name,
       startDay: startDay ?? this.startDay,
       repeats: repeats ?? this.repeats,
+      plannedEnd: plannedEnd ?? this.plannedEnd,
       laidUntil: laidUntil ?? this.laidUntil,
       endDay: endDay ?? this.endDay,
     );
@@ -6120,6 +6177,9 @@ class PlanRunsCompanion extends UpdateCompanion<PlanRunRow> {
     if (repeats.present) {
       map['repeats'] = Variable<bool>(repeats.value);
     }
+    if (plannedEnd.present) {
+      map['planned_end'] = Variable<int>(plannedEnd.value);
+    }
     if (laidUntil.present) {
       map['laid_until'] = Variable<int>(laidUntil.value);
     }
@@ -6137,6 +6197,7 @@ class PlanRunsCompanion extends UpdateCompanion<PlanRunRow> {
           ..write('name: $name, ')
           ..write('startDay: $startDay, ')
           ..write('repeats: $repeats, ')
+          ..write('plannedEnd: $plannedEnd, ')
           ..write('laidUntil: $laidUntil, ')
           ..write('endDay: $endDay')
           ..write(')'))

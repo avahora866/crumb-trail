@@ -287,6 +287,81 @@ void main() {
     });
   });
 
+  group('changing the length of a plan already applied', () {
+    PlanItem weekly() => prep(oats).copyWith(everyWeek: true);
+    Future<void> resize(int id, int weeks) => dao.savePlan(
+      MealPlan(name: 'A', weeks: weeks, items: [weekly()]),
+      id: id,
+    );
+    Future<int> running(int weeks) async {
+      final id = await save('A', [weekly()], weeks: weeks);
+      await dao.apply(id, startDay: s, repeats: false, today: s);
+      return id;
+    }
+
+    test('a finished one does not come back', () async {
+      final a = await running(1);
+      final b = await save('B', [prep(eggs)]);
+      await dao.apply(b, startDay: s + 7, repeats: false, today: s + 7);
+      await resize(a, 2);
+      expect(await names(s + 7), ['B']);
+      await dao.updateAhead(a, s + 7);
+      await dao.ensureLaid(s + 7);
+      expect(await lines(), ['Oats 0 x3: 1,3,5', 'Eggs 7 x3: 8,10,12']);
+    });
+
+    test('longer adds nothing until the days ahead are updated', () async {
+      final a = await running(1);
+      await resize(a, 2);
+      await dao.ensureLaid(s);
+      expect(await lines(), ['Oats 0 x3: 1,3,5']);
+      await dao.updateAhead(a, s);
+      expect(await lines(), ['Oats 0 x3: 1,3,5', 'Oats 7 x3: 8,10,12']);
+      expect(await names(s + 13), ['A']);
+    });
+
+    test('shorter still counts as running until its old end', () async {
+      final a = await running(2);
+      final b = await save('B', [prep(eggs)]);
+      await resize(a, 1);
+      expect(await names(s + 7), ['A']);
+      expect((await dao.applyEffect(s + 7, s + 7)).replaces, ['A']);
+      await dao.apply(b, startDay: s + 7, repeats: false, today: s + 7);
+      expect(await lines(), ['Oats 0 x3: 1,3,5', 'Eggs 7 x3: 8,10,12']);
+    });
+
+    test('shorter than the days gone clears what is ahead', () async {
+      final a = await running(2);
+      await resize(a, 1);
+      await dao.updateAhead(a, s + 8);
+      expect(await lines(), ['Oats 0 x3: 1,3,5', 'Oats 7 x1: 8']);
+      expect(await names(s + 8), ['A']);
+      expect(await names(s + 9), isEmpty);
+    });
+  });
+
+  test('updating keeps a second recipe for a meal already made', () async {
+    final eggsToo = PlanItem(
+      recipeId: eggs,
+      meal: Meal.breakfast,
+      days: const [1, 3, 5],
+      servings: 1,
+    );
+    final id = await save('A', [prep(oats), eggsToo]);
+    await dao.apply(id, startDay: s, repeats: false, today: s);
+    await dao.setDone((await make('Oats')).row.id, true);
+    final before = await lines();
+    await dao.updateAhead(id, s);
+    expect(await lines(), before);
+    // Swapping the prepped recipe still doubles nothing.
+    await dao.savePlan(
+      MealPlan(name: 'A', weeks: 1, items: [prep(chilli), eggsToo]),
+      id: id,
+    );
+    await dao.updateAhead(id, s);
+    expect(await lines(), before);
+  });
+
   test('deleting a running plan keeps its schedule', () async {
     final id = await save('A', [prep(oats)]);
     await dao.apply(id, startDay: s, repeats: true, today: s);

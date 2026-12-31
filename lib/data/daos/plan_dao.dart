@@ -233,29 +233,24 @@ class PlanDao extends DatabaseAccessor<AppDatabase> with _$PlanDaoMixin {
     )..orderBy([(r) => OrderingTerm.asc(r.startDay)])).get();
     return [
       for (final r in rows)
-        if ((await lastDay(r) ?? today) >= today) r,
+        if ((lastDay(r) ?? today) >= today) r,
     ];
   }
 
   /// The day [run] ends; null while it repeats.
-  Future<int?> lastDay(PlanRunRow run) async {
-    final planId = run.planId;
-    final int? natural;
-    if (planId == null) {
-      natural = run.laidUntil;
-    } else if (run.repeats) {
-      natural = null;
-    } else {
-      natural = run.startDay + (await plan(planId)).plan.length - 1;
-    }
+  int? lastDay(PlanRunRow run) {
+    // A repeating run whose saved plan is gone has only what was laid out.
+    final natural = run.repeats
+        ? (run.planId == null ? run.laidUntil : null)
+        : run.plannedEnd;
     final cut = run.endDay;
     if (natural == null || cut == null) return natural ?? cut;
     return min(natural, cut);
   }
 
   /// The day [run] should be laid out to, seen from [today].
-  Future<int> _layTo(PlanRunRow run, MealPlan p, int today) async {
-    final end = await lastDay(run);
+  int _layTo(PlanRunRow run, MealPlan p, int today) {
+    final end = lastDay(run);
     if (!run.repeats) return end!;
     final wanted = max(today, run.startDay) + _daysAhead - 1;
     final cycles = (wanted - run.startDay) ~/ p.length + 1;
@@ -269,7 +264,7 @@ class PlanDao extends DatabaseAccessor<AppDatabase> with _$PlanDaoMixin {
     final replaces = <String>[];
     var losesMade = false;
     for (final r in await runs(today)) {
-      final end = await lastDay(r);
+      final end = lastDay(r);
       if (r.startDay <= today && end != null && end < from) continue;
       replaces.add(r.name);
       for (final (make, eats) in await _makesOf(r.id)) {
@@ -306,6 +301,7 @@ class PlanDao extends DatabaseAccessor<AppDatabase> with _$PlanDaoMixin {
         name: p.name,
         startDay: startDay,
         repeats: repeats,
+        plannedEnd: Value(repeats ? null : startDay + p.length - 1),
         laidUntil: from - 1,
       ),
     );
@@ -336,7 +332,7 @@ class PlanDao extends DatabaseAccessor<AppDatabase> with _$PlanDaoMixin {
       final planId = r.planId;
       if (planId == null) continue;
       final p = (await plan(planId)).plan;
-      final last = await _layTo(r, p, today);
+      final last = _layTo(r, p, today);
       if (r.laidUntil >= last) continue;
       final laid = layOut(
         p,
@@ -356,16 +352,19 @@ class PlanDao extends DatabaseAccessor<AppDatabase> with _$PlanDaoMixin {
   /// changes there. Food already made keeps its meals.
   Future<void> updateAhead(int planId, int today) => transaction(() async {
     final p = (await plan(planId)).plan;
-    for (final r in await runs(today)) {
+    for (var r in await runs(today)) {
       if (r.planId != planId) continue;
       final from = max(today + 1, r.startDay);
+      if (!r.repeats) {
+        // Follow the plan's new length, but today stays part of the run.
+        final end = max(r.startDay + p.length - 1, today);
+        await (update(planRuns)..where((x) => x.id.equals(r.id))).write(
+          PlanRunsCompanion(plannedEnd: Value(end)),
+        );
+        r = await _run(r.id);
+      }
       await _cut(r.id, from, keepMade: true);
-      final filled = {
-        for (final (make, eats) in await _makesOf(r.id))
-          for (final e in eats)
-            if (e.day >= from) (e.day, make.meal),
-      };
-      final last = await _layTo(r, p, today);
+      final last = _layTo(r, p, today);
       final laid = layOut(
         p,
         start: r.startDay,
@@ -374,10 +373,11 @@ class PlanDao extends DatabaseAccessor<AppDatabase> with _$PlanDaoMixin {
         last: last,
         earliestMake: max(today, r.startDay),
       );
+      final covered = _coveredByMade(laid, await _madeMeals(r.id, from));
       for (final m in laid) {
         final open = [
           for (final d in m.eatDays)
-            if (!filled.contains((d, m.meal.name))) d,
+            if (!covered.contains((m, d))) d,
         ];
         if (open.isEmpty) continue;
         await _insertMake(
@@ -395,6 +395,47 @@ class PlanDao extends DatabaseAccessor<AppDatabase> with _$PlanDaoMixin {
       await _setLaidUntil(r.id, max(from - 1, last));
     }
   });
+
+  /// Recipes of the meals from day [from] on whose food is made, by day and
+  /// meal.
+  Future<Map<(int, String), List<int>>> _madeMeals(int runId, int from) async {
+    final out = <(int, String), List<int>>{};
+    for (final (make, eats) in await _makesOf(runId)) {
+      if (!make.done) continue;
+      for (final e in eats) {
+        if (e.day < from) continue;
+        out.putIfAbsent((e.day, make.meal), () => []).add(make.recipeId);
+      }
+    }
+    return out;
+  }
+
+  /// The planned meals that food already made takes the place of. Each made
+  /// meal covers one: the same recipe if planned, else the first for that
+  /// day and meal.
+  static Set<(LaidMake, int)> _coveredByMade(
+    List<LaidMake> laid,
+    Map<(int, String), List<int>> made,
+  ) {
+    final covered = <(LaidMake, int)>{};
+    for (final sameRecipe in [true, false]) {
+      for (final m in laid) {
+        for (final d in m.eatDays) {
+          final left = made[(d, m.meal.name)];
+          if (left == null || left.isEmpty || covered.contains((m, d))) {
+            continue;
+          }
+          if (sameRecipe) {
+            if (left.remove(m.recipeId)) covered.add((m, d));
+          } else {
+            left.removeLast();
+            covered.add((m, d));
+          }
+        }
+      }
+    }
+    return covered;
+  }
 
   Future<PlanRunRow> _run(int id) =>
       (select(planRuns)..where((r) => r.id.equals(id))).getSingle();

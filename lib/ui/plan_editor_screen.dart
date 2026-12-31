@@ -111,7 +111,7 @@ class _PlanEditorScreenState extends ConsumerState<PlanEditorScreen> {
           throw StateError('Give the plan a name');
         }
         final dao = ref.read(databaseProvider).planDao;
-        final today = ref.read(todayProvider)();
+        final today = ref.read(todayProvider.notifier).refresh();
         final id = widget.planId;
         var updateAhead = false;
         if (id != null && (await dao.runs(today)).any((r) => r.planId == id)) {
