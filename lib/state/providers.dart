@@ -88,6 +88,12 @@ final showArchivedProvider = NotifierProvider<BoolNotifier, bool>(
   BoolNotifier.new,
 );
 
+/// Show only recipes never baked, on top of the chip selected (kept while the
+/// app runs).
+final untriedOnlyProvider = NotifierProvider<BoolNotifier, bool>(
+  BoolNotifier.new,
+);
+
 /// Home search text (kept while the app runs).
 class HomeQuery extends Notifier<String> {
   @override

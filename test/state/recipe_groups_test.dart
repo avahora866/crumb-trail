@@ -41,6 +41,26 @@ List<String> shape(List<RecipeGroup> groups) => [
 ];
 
 void main() {
+  test('untriedOnly keeps rows without a bake, on top of any filter', () {
+    final masters = [
+      node(
+        'Brownie',
+        category: 'dessert',
+        lastBakedAt: 5,
+        children: [node('Mint', favourite: true, depth: 1)],
+      ),
+      node('Cake', category: 'dessert'),
+      node('Latte', category: 'beverage', favourite: true, lastBakedAt: 9),
+      node('Toast'),
+    ];
+    final groups = groupByCategory(masters);
+    List<String> untried(HomeFilter f) =>
+        names(untriedOnly(applyFilter(groups, masters, f)));
+    expect(untried(const AllFilter()), ['Cake', 'Toast']);
+    expect(untried(const GroupFilter('Dessert')), ['Cake']);
+    expect(untried(const FavouritesFilter()), ['Mint']);
+  });
+
   test('category groups follow the fixed order, uncategorised last', () {
     final groups = groupByCategory([
       node('Latte', category: 'beverage'),

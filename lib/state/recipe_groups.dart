@@ -150,3 +150,9 @@ List<RecipeNode> applyFilter(
   GroupFilter(:final title) =>
     groups.where((g) => g.title == title).firstOrNull?.nodes ?? const [],
 };
+
+/// The rows of [nodes] never baked. Used on top of any [HomeFilter].
+List<RecipeNode> untriedOnly(List<RecipeNode> nodes) => [
+  for (final n in nodes)
+    if (!n.tried) n,
+];

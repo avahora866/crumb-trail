@@ -25,7 +25,9 @@ on the phone: there is no account and no server.
   matching variations listed under it. Star a recipe or a variation (on its row or its page) to add
   it to **Favourites**; the Favourites chip at the top shows only those, with each
   starred variation as a row of its own ("Variation of Brownie: …"). Other chips show
-  one category or tag. **View** groups the list by category or tag and sorts it A–Z,
+  one category or tag. A recipe with no logged bake (of it or any variation) has a
+  **Not tried** label; the **Not tried** chip shows only those and combines with the
+  other chips and search. **View** groups the list by category or tag and sorts it A–Z,
   by recently cooked (latest bake of the recipe or any variation) or by top rating;
   the choice is remembered.
 - **Recipe page.** Category and tags, name, description, then chips for the branch
