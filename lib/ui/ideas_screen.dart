@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/daos/idea_dao.dart';
 import '../data/database.dart';
+import '../domain/shared_idea.dart';
 import '../state/providers.dart';
 import 'widgets.dart';
 
@@ -215,10 +216,12 @@ void startRecipeFromIdea(BuildContext context, IdeaRow idea) => context.push(
   ).toString(),
 );
 
-/// Adds a new idea ([ideaId] null) or edits one.
+/// Adds a new idea ([ideaId] null), filled in from [shared] if another app
+/// shared it, or edits one.
 class IdeaEditScreen extends ConsumerStatefulWidget {
-  const IdeaEditScreen({super.key, this.ideaId});
+  const IdeaEditScreen({super.key, this.ideaId, this.shared});
   final int? ideaId;
+  final SharedIdea? shared;
 
   @override
   ConsumerState<IdeaEditScreen> createState() => _IdeaEditScreenState();
@@ -243,6 +246,8 @@ class _IdeaEditScreenState extends ConsumerState<IdeaEditScreen> {
     if (id == null) {
       // A new idea starts with the tag the list is filtered by.
       if (filter != null) _tags.add(filter);
+      _link.text = widget.shared?.link ?? '';
+      _notes.text = widget.shared?.notes ?? '';
       _loading = false;
       return;
     }
