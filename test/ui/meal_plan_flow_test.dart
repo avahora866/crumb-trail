@@ -167,6 +167,21 @@ class _App {
     await settle();
   }
 
+  /// Scrolls the meal form down to [f].
+  Future<void> scrollTo(Finder f) async {
+    await tester.scrollUntilVisible(
+      f,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView).last,
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await settle();
+  }
+
   Future<T> run<T>(Future<T> Function() f) async =>
       (await tester.runAsync(f)) as T;
 }
@@ -512,11 +527,12 @@ void main() {
     await app.tap(find.text('25'));
     await app.tap(find.text('OK'));
     expect(find.text('Mon 25 Jan'), findsOneWidget);
+    await app.scrollTo(find.text('Make ahead'));
     await app.tap(find.text('Make ahead'));
+    await app.scrollTo(find.byKey(Key('make-${s + 7}')));
     await app.tap(find.byKey(Key('make-${s + 7}')));
     await _shot(tester, 'plan-13-one-off-ahead');
-    await tester.drag(find.byType(ListView).last, const Offset(0, -400));
-    await app.settle();
+    await app.scrollTo(find.byTooltip('More servings'));
     await app.tap(find.byTooltip('More servings'));
     await app.tap(find.text('Add'));
     final m = (await app.run(
