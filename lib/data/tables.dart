@@ -54,6 +54,10 @@ class Recipes extends Table {
   /// in schema 8.
   IntColumn get rejectedParentVersionId =>
       integer().named('rejected_parent_version_id').nullable()();
+
+  /// Web address the idea came from, e.g. an Instagram post; set on masters
+  /// only. Added in schema 9.
+  TextColumn get sourceLink => text().named('source_link').nullable()();
 }
 
 /// Named line of versions within one recipe.

@@ -151,6 +151,8 @@ class _Header extends ConsumerWidget {
               ),
             ),
           ),
+        if (v.isMaster && v.recipe.sourceLink != null)
+          WebLink(v.recipe.sourceLink!),
         const SizedBox(height: 4),
         Wrap(
           spacing: 8,
@@ -544,6 +546,23 @@ class _Menu extends ConsumerWidget {
                 ),
               );
             }
+          case 'link':
+            final link = await promptText(
+              context,
+              title: 'Where the idea came from',
+              label: 'Link',
+              hint: 'https://…',
+              initial: view.recipe.sourceLink ?? '',
+              allowEmpty: true,
+              keyboardType: TextInputType.url,
+              capitalization: TextCapitalization.none,
+            );
+            if (link != null && context.mounted) {
+              await guarded(
+                context,
+                () => db.recipeDao.setSourceLink(view.recipe.id, link),
+              );
+            }
           case 'preview':
             await _previewWith(context, view);
           case 'review':
@@ -614,6 +633,8 @@ class _Menu extends ConsumerWidget {
           value: 'nutrition',
           child: Text('Edit calories & protein'),
         ),
+        if (view.isMaster)
+          const PopupMenuItem(value: 'link', child: Text('Edit source link')),
         const PopupMenuItem(value: 'labels', child: Text('Category & tags')),
         PopupMenuItem(
           value: 'archive',

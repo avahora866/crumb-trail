@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../database.dart';
+import '../link.dart';
 
 part 'idea_dao.g.dart';
 
@@ -54,6 +55,11 @@ class IdeaDao extends DatabaseAccessor<AppDatabase> with _$IdeaDaoMixin {
     return IdeaEntry(row, tags..sort(_byLower));
   }
 
+  /// The idea's link; null if it has none or the idea is gone.
+  Future<String?> linkOf(int id) async => (await (select(
+    ideas,
+  )..where((i) => i.id.equals(id))).getSingleOrNull())?.link;
+
   /// Every tag in use plus the defaults, sorted.
   Future<List<String>> allTags() async {
     final q = selectOnly(ideaTags, distinct: true)..addColumns([ideaTags.tag]);
@@ -71,7 +77,7 @@ class IdeaDao extends DatabaseAccessor<AppDatabase> with _$IdeaDaoMixin {
       IdeasCompanion.insert(
         name: _name(name),
         notes: Value(_notes(notes)),
-        link: Value(_link(link)),
+        link: Value(cleanLink(link)),
         createdAt: attachedDatabase.now(),
       ),
     );
@@ -90,7 +96,7 @@ class IdeaDao extends DatabaseAccessor<AppDatabase> with _$IdeaDaoMixin {
       IdeasCompanion(
         name: Value(_name(name)),
         notes: Value(_notes(notes)),
-        link: Value(_link(link)),
+        link: Value(cleanLink(link)),
       ),
     );
     await (delete(ideaTags)..where((t) => t.ideaId.equals(id))).go();
@@ -145,12 +151,5 @@ class IdeaDao extends DatabaseAccessor<AppDatabase> with _$IdeaDaoMixin {
   static String? _notes(String? notes) {
     final n = notes?.trim();
     return n == null || n.isEmpty ? null : n;
-  }
-
-  /// Trimmed; a bare address like "bbc.co.uk/food" gets "https://".
-  static String? _link(String? link) {
-    final l = link?.trim();
-    if (l == null || l.isEmpty) return null;
-    return RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*:').hasMatch(l) ? l : 'https://$l';
   }
 }

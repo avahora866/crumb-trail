@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/database.dart';
 import '../domain/models.dart';
@@ -80,6 +81,9 @@ Future<String?> promptText(
   String initial = '',
   String action = 'Save',
   bool allowEmpty = false,
+  String? hint,
+  TextInputType? keyboardType,
+  TextCapitalization capitalization = TextCapitalization.sentences,
 }) {
   final controller = TextEditingController(text: initial);
   return showDialog<String>(
@@ -89,8 +93,9 @@ Future<String?> promptText(
       content: TextField(
         controller: controller,
         autofocus: true,
-        decoration: InputDecoration(labelText: label),
-        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(labelText: label, hintText: hint),
+        keyboardType: keyboardType,
+        textCapitalization: capitalization,
         onSubmitted: (v) {
           if (allowEmpty || v.trim().isNotEmpty) Navigator.pop(c, v.trim());
         },
@@ -741,5 +746,55 @@ class FavouriteStar extends ConsumerWidget {
             ref.read(databaseProvider).recipeDao.setFavourite(recipe.id, !fav),
       ),
     );
+  }
+}
+
+/// A web address shown by its site name: tap to open it in the browser.
+class WebLink extends StatelessWidget {
+  const WebLink(this.link, {super.key});
+  final String link;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.primary;
+    final uri = Uri.tryParse(link);
+    return InkWell(
+      onTap: () => _open(context, uri),
+      borderRadius: BorderRadius.circular(4),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Icon(Icons.link, size: 18, color: color),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                uri?.host.isNotEmpty == true
+                    ? uri!.host.replaceFirst(RegExp(r'^www\.'), '')
+                    : link,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: color,
+                  decoration: TextDecoration.underline,
+                  decorationColor: color,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static Future<void> _open(BuildContext context, Uri? uri) async {
+    final ok =
+        uri != null &&
+        await launchUrl(
+          uri,
+          mode: LaunchMode.externalApplication,
+        ).catchError((_) => false);
+    if (!ok && context.mounted) showMessage(context, "Couldn't open the link");
   }
 }

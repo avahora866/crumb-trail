@@ -257,6 +257,7 @@ void main() {
     raw.execute('ALTER TABLE recipe DROP COLUMN protein');
     raw.execute('ALTER TABLE recipe DROP COLUMN rejected_parent_version_id');
     raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
+    raw.execute('ALTER TABLE recipe DROP COLUMN source_link');
     raw.execute('PRAGMA user_version = 1');
     raw.close();
 
@@ -289,6 +290,7 @@ void main() {
     raw.execute('ALTER TABLE recipe DROP COLUMN protein');
     raw.execute('ALTER TABLE recipe DROP COLUMN rejected_parent_version_id');
     raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
+    raw.execute('ALTER TABLE recipe DROP COLUMN source_link');
     raw.execute('PRAGMA user_version = 2');
     raw.close();
 
@@ -316,6 +318,7 @@ void main() {
     raw.execute('DROP TABLE idea');
     raw.execute('ALTER TABLE recipe DROP COLUMN rejected_parent_version_id');
     raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
+    raw.execute('ALTER TABLE recipe DROP COLUMN source_link');
     raw.execute('PRAGMA user_version = 3');
     raw.close();
 
@@ -340,6 +343,7 @@ void main() {
     raw.execute('ALTER TABLE idea DROP COLUMN link');
     raw.execute('ALTER TABLE recipe DROP COLUMN rejected_parent_version_id');
     raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
+    raw.execute('ALTER TABLE recipe DROP COLUMN source_link');
     raw.execute('PRAGMA user_version = 4');
     raw.close();
 
@@ -365,6 +369,7 @@ void main() {
     raw.execute('ALTER TABLE idea DROP COLUMN link');
     raw.execute('ALTER TABLE recipe DROP COLUMN rejected_parent_version_id');
     raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
+    raw.execute('ALTER TABLE recipe DROP COLUMN source_link');
     raw.execute('PRAGMA user_version = 5');
     raw.close();
 
@@ -391,6 +396,7 @@ void main() {
     final raw = sqlite.sqlite3.open(path);
     raw.execute('ALTER TABLE recipe DROP COLUMN rejected_parent_version_id');
     raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
+    raw.execute('ALTER TABLE recipe DROP COLUMN source_link');
     raw.execute('PRAGMA user_version = 6');
     raw.close();
 
@@ -398,6 +404,30 @@ void main() {
     expect((await upgraded.recipeDao.recipe(id)).favourite, isFalse);
     await upgraded.recipeDao.setFavourite(id, true);
     expect((await upgraded.recipeDao.recipe(id)).favourite, isTrue);
+    await upgraded.close();
+  });
+
+  test('a schema 8 database is upgraded with source links', () async {
+    final dir = await Directory.systemTemp.createTemp('crumb_mig');
+    addTearDown(() => dir.delete(recursive: true));
+    final path = '${dir.path}/old.sqlite';
+    final fresh = AppDatabase(NativeDatabase(File(path)));
+    final id = await fresh.recipeDao.createMaster(name: 'Toast');
+    await fresh.close();
+    final raw = sqlite.sqlite3.open(path);
+    raw.execute('ALTER TABLE recipe DROP COLUMN source_link');
+    raw.execute('PRAGMA user_version = 8');
+    raw.close();
+
+    final upgraded = AppDatabase(NativeDatabase(File(path)));
+    final old = await upgraded.recipeDao.recipe(id);
+    expect(old.name, 'Toast');
+    expect(old.sourceLink, isNull);
+    await upgraded.recipeDao.setSourceLink(id, 'https://example.com');
+    expect(
+      (await upgraded.recipeDao.recipe(id)).sourceLink,
+      'https://example.com',
+    );
     await upgraded.close();
   });
 
@@ -414,6 +444,7 @@ void main() {
     await fresh.close();
     final raw = sqlite.sqlite3.open(path);
     raw.execute('ALTER TABLE recipe DROP COLUMN rejected_parent_version_id');
+    raw.execute('ALTER TABLE recipe DROP COLUMN source_link');
     raw.execute('PRAGMA user_version = 7');
     raw.close();
 

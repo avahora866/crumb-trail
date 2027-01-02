@@ -86,6 +86,10 @@ on the phone: there is no account and no server.
   one serving: recipe menu → **Edit calories & protein**. They show on the home row,
   at the top of the recipe page, and on the first page of cooking mode. Leave a field empty to
   clear it. Variations have their own values.
+- **Source link.** A main recipe can keep a link to where the idea came from, such as
+  an Instagram post: recipe menu → **Edit source link** (leave it empty to clear it).
+  It shows under the description; tap it to open it. A recipe started from a meal idea
+  gets the idea's link. Variations don't show it.
 - **Categories and tags.** Each recipe family has one category (Breakfast,
   Lunch/Dinner, Meal prep breakfast, Meal prep lunch, Dessert, Snack, Beverage) and any
   number of tags you choose (Coffee, Pasta, Rice…): recipe menu → **Category & tags**.
@@ -100,7 +104,8 @@ on the phone: there is no account and no server.
   to open it in the browser), optional notes (where you saw it, what to change) and tags. **Meal**, **Dessert**, **Meal prep breakfast** and **Meal prep lunch** are always
   offered, and you can add your own; a tag typed in another case joins the existing one.
   Tap a tag at the top to filter the list. **Start recipe** opens the editor with the
-  idea's name, and the idea leaves the list once that recipe is saved. Ideas are
+  idea's name; once that recipe is saved it keeps the idea's link and the idea leaves
+  the list. Ideas are
   included in backups.
 - **Paste a recipe.** Paste or share text from another app to create a recipe, or paste a
   new version of an existing one (see below).
