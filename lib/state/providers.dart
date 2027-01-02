@@ -8,6 +8,7 @@ import '../data/daos/recipe_dao.dart';
 import '../data/daos/version_dao.dart';
 import '../data/database.dart';
 import '../domain/category.dart';
+import '../domain/meal_plan.dart';
 import '../domain/models.dart';
 import 'recipe_groups.dart';
 import 'settings.dart';
@@ -378,4 +379,48 @@ final ideaTagsProvider = FutureProvider(
 /// Every recipe tag, A–Z.
 final recipeTagsProvider = FutureProvider(
   (ref) => watchDb(ref).tagDao.allTags(),
+);
+
+// ------------------------------------------------------------- meal plans
+
+/// The current time. Overridden in tests.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// Today as a day number. [refresh] it when the date may have changed.
+class Today extends Notifier<int> {
+  @override
+  int build() => dayOf(ref.watch(clockProvider)());
+
+  /// Reads the clock again and returns today.
+  int refresh() => state = dayOf(ref.read(clockProvider)());
+}
+
+final todayProvider = NotifierProvider<Today, int>(Today.new);
+
+final plansProvider = FutureProvider((ref) => watchDb(ref).planDao.plans());
+
+final scheduleProvider = FutureProvider(
+  (ref) => watchDb(ref).planDao.schedule(),
+);
+
+/// The plan running now and the one lined up, each with the day it ends
+/// (null while it repeats).
+final planRunsProvider = FutureProvider((ref) async {
+  final dao = watchDb(ref).planDao;
+  return [
+    for (final r in await dao.runs(ref.watch(todayProvider)))
+      (run: r, lastDay: dao.lastDay(r)),
+  ];
+});
+
+/// Every recipe's name by id, archived ones included.
+final recipeNamesProvider = FutureProvider(
+  (ref) async => {
+    for (final r in await watchDb(ref).recipeDao.allRecipes()) r.id: r.name,
+  },
+);
+
+/// Recipes that can be picked for a plan: everything not archived.
+final pickableRecipesProvider = FutureProvider(
+  (ref) => watchDb(ref).recipeDao.tree(),
 );

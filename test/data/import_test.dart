@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:crumb_trail/data/database.dart';
+import 'package:crumb_trail/domain/meal_plan.dart';
 import 'package:crumb_trail/data/recipe_import.dart';
 import 'package:crumb_trail/domain/import_builder.dart';
 import 'package:crumb_trail/domain/models.dart';
@@ -16,6 +17,20 @@ String fmt(double a, String u) {
       ? a.toInt().toString()
       : a.toStringAsFixed(1);
   return '$n $u';
+}
+
+/// Takes a current database back to schema 8.
+void _dropPlanTables(sqlite.Database raw) {
+  for (final t in [
+    'schedule_eat',
+    'schedule_make',
+    'plan_run',
+    'plan_item_day',
+    'plan_item',
+    'meal_plan',
+  ]) {
+    raw.execute('DROP TABLE $t');
+  }
 }
 
 void main() {
@@ -258,6 +273,7 @@ void main() {
     raw.execute('ALTER TABLE recipe DROP COLUMN rejected_parent_version_id');
     raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
     raw.execute('ALTER TABLE recipe DROP COLUMN source_link');
+    _dropPlanTables(raw);
     raw.execute('PRAGMA user_version = 1');
     raw.close();
 
@@ -291,6 +307,7 @@ void main() {
     raw.execute('ALTER TABLE recipe DROP COLUMN rejected_parent_version_id');
     raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
     raw.execute('ALTER TABLE recipe DROP COLUMN source_link');
+    _dropPlanTables(raw);
     raw.execute('PRAGMA user_version = 2');
     raw.close();
 
@@ -319,6 +336,7 @@ void main() {
     raw.execute('ALTER TABLE recipe DROP COLUMN rejected_parent_version_id');
     raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
     raw.execute('ALTER TABLE recipe DROP COLUMN source_link');
+    _dropPlanTables(raw);
     raw.execute('PRAGMA user_version = 3');
     raw.close();
 
@@ -344,6 +362,7 @@ void main() {
     raw.execute('ALTER TABLE recipe DROP COLUMN rejected_parent_version_id');
     raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
     raw.execute('ALTER TABLE recipe DROP COLUMN source_link');
+    _dropPlanTables(raw);
     raw.execute('PRAGMA user_version = 4');
     raw.close();
 
@@ -370,6 +389,7 @@ void main() {
     raw.execute('ALTER TABLE recipe DROP COLUMN rejected_parent_version_id');
     raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
     raw.execute('ALTER TABLE recipe DROP COLUMN source_link');
+    _dropPlanTables(raw);
     raw.execute('PRAGMA user_version = 5');
     raw.close();
 
@@ -397,6 +417,7 @@ void main() {
     raw.execute('ALTER TABLE recipe DROP COLUMN rejected_parent_version_id');
     raw.execute('ALTER TABLE recipe DROP COLUMN favourite');
     raw.execute('ALTER TABLE recipe DROP COLUMN source_link');
+    _dropPlanTables(raw);
     raw.execute('PRAGMA user_version = 6');
     raw.close();
 
@@ -416,6 +437,7 @@ void main() {
     await fresh.close();
     final raw = sqlite.sqlite3.open(path);
     raw.execute('ALTER TABLE recipe DROP COLUMN source_link');
+    _dropPlanTables(raw);
     raw.execute('PRAGMA user_version = 8');
     raw.close();
 
@@ -445,6 +467,7 @@ void main() {
     final raw = sqlite.sqlite3.open(path);
     raw.execute('ALTER TABLE recipe DROP COLUMN rejected_parent_version_id');
     raw.execute('ALTER TABLE recipe DROP COLUMN source_link');
+    _dropPlanTables(raw);
     raw.execute('PRAGMA user_version = 7');
     raw.close();
 
@@ -464,6 +487,144 @@ void main() {
     expect(await upgraded.versionDao.behindInfo(child), isNull);
     await upgraded.close();
   });
+
+  test('a schema 8 database is upgraded with the meal plan tables', () async {
+    final dir = await Directory.systemTemp.createTemp('crumb_mig');
+    addTearDown(() => dir.delete(recursive: true));
+    final path = '${dir.path}/old.sqlite';
+    final fresh = AppDatabase(NativeDatabase(File(path)));
+    final id = await fresh.recipeDao.createMaster(name: 'Oats');
+    await fresh.close();
+    final raw = sqlite.sqlite3.open(path);
+    raw.execute('ALTER TABLE recipe DROP COLUMN source_link');
+    _dropPlanTables(raw);
+    raw.execute('PRAGMA user_version = 8');
+    raw.close();
+
+    final upgraded = AppDatabase(NativeDatabase(File(path)));
+    expect((await upgraded.recipeDao.recipe(id)).name, 'Oats');
+    await upgraded.planDao.savePlan(
+      MealPlan(
+        name: 'Prep',
+        weeks: 1,
+        items: [
+          PlanItem(
+            recipeId: id,
+            meal: Meal.breakfast,
+            days: const [1],
+            servings: 1,
+          ),
+        ],
+      ),
+    );
+    expect((await upgraded.planDao.plans()).single.plan.items, hasLength(1));
+    await upgraded.close();
+  });
+
+  test('an early meal plan database (9) keeps its schedule', () async {
+    final dir = await Directory.systemTemp.createTemp('crumb_mig');
+    addTearDown(() => dir.delete(recursive: true));
+    final path = '${dir.path}/old.sqlite';
+    final fresh = AppDatabase(NativeDatabase(File(path)));
+    final id = await fresh.recipeDao.createMaster(name: 'Oats');
+    final item = PlanItem(
+      recipeId: id,
+      meal: Meal.breakfast,
+      days: const [1, 3],
+      makeDay: 0,
+      servings: 2,
+    );
+    final plan = await fresh.planDao.savePlan(
+      MealPlan(name: 'Prep', weeks: 1, items: [item]),
+    );
+    final sunday = dayOf(DateTime(2027, 1, 3));
+    await fresh.planDao.apply(
+      plan,
+      startDay: sunday,
+      repeats: false,
+      today: sunday,
+    );
+    await fresh.close();
+    final raw = sqlite.sqlite3.open(path);
+    // Schema 9 did not allow a make without a plan.
+    final sql =
+        raw
+                .select(
+                  "SELECT sql FROM sqlite_master WHERE name = 'schedule_make'",
+                )
+                .single['sql']
+            as String;
+    final old = sql
+        .replaceFirst('"run_id" INTEGER NULL', '"run_id" INTEGER NOT NULL')
+        .replaceFirst('"schedule_make"', '"old_make"');
+    expect(old, contains('"run_id" INTEGER NOT NULL'));
+    raw.execute('PRAGMA foreign_keys = OFF');
+    raw.execute('PRAGMA legacy_alter_table = ON');
+    raw.execute(old);
+    raw.execute('INSERT INTO old_make SELECT * FROM schedule_make');
+    raw.execute('DROP TABLE schedule_make');
+    raw.execute('ALTER TABLE old_make RENAME TO schedule_make');
+    raw.execute('CREATE INDEX idx_schedule_make_run ON schedule_make (run_id)');
+    raw.execute('ALTER TABLE recipe DROP COLUMN source_link');
+    raw.execute('PRAGMA user_version = 9');
+    raw.close();
+
+    final upgraded = AppDatabase(NativeDatabase(File(path)));
+    final kept = (await upgraded.planDao.schedule()).single;
+    expect((kept.row.day, kept.row.runId, kept.eats.length), (sunday, 1, 2));
+    await upgraded.planDao.addMeal(
+      PlanItem(recipeId: id, meal: Meal.snack, days: [sunday], servings: 1),
+      today: sunday,
+    );
+    expect(await upgraded.planDao.schedule(), hasLength(2));
+    await upgraded.recipeDao.setSourceLink(id, 'https://example.com');
+    await upgraded.close();
+  });
+
+  // Version 9 meant source links in one build and meal plans in another, and
+  // 10 meal plans with one-offs; each is completed to the current schema.
+  for (final (version, lacks) in [(9, 'meal plans'), (10, 'source links')]) {
+    test('a schema $version database without $lacks gets them', () async {
+      final dir = await Directory.systemTemp.createTemp('crumb_mig');
+      addTearDown(() => dir.delete(recursive: true));
+      final path = '${dir.path}/old.sqlite';
+      final fresh = AppDatabase(NativeDatabase(File(path)));
+      final id = await fresh.recipeDao.createMaster(name: 'Toast');
+      final meal = PlanItem(
+        recipeId: id,
+        meal: Meal.snack,
+        days: const [20],
+        servings: 1,
+      );
+      if (version == 9) {
+        await fresh.recipeDao.setSourceLink(id, 'https://example.com');
+      } else {
+        await fresh.planDao.addMeal(meal, today: 20);
+      }
+      await fresh.close();
+      final raw = sqlite.sqlite3.open(path);
+      if (version == 9) {
+        _dropPlanTables(raw);
+      } else {
+        raw.execute('ALTER TABLE recipe DROP COLUMN source_link');
+      }
+      raw.execute('PRAGMA user_version = $version');
+      raw.close();
+
+      final upgraded = AppDatabase(NativeDatabase(File(path)));
+      if (version == 9) {
+        expect(
+          (await upgraded.recipeDao.recipe(id)).sourceLink,
+          'https://example.com',
+        );
+        await upgraded.planDao.addMeal(meal, today: 20);
+      } else {
+        await upgraded.recipeDao.setSourceLink(id, 'https://example.com');
+      }
+      expect(await upgraded.planDao.schedule(), hasLength(1));
+      await upgraded.close();
+    });
+  }
 
   test(
     'pasted nutrition is saved on a new recipe and merged on update',

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:crumb_trail/backup/backup_service.dart';
 import 'package:crumb_trail/data/database.dart';
+import 'package:crumb_trail/domain/meal_plan.dart';
 import 'package:crumb_trail/domain/models.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -45,6 +46,21 @@ void main() {
       rating: 9,
     );
 
+    await db.planDao.savePlan(
+      MealPlan(
+        name: 'Treats',
+        weeks: 1,
+        items: [
+          PlanItem(
+            recipeId: id,
+            meal: Meal.snack,
+            days: const [2],
+            servings: 1,
+          ),
+        ],
+      ),
+    );
+
     final zip = await BackupService.export(db: db, docsDir: docs, outDir: tmp);
     await db.close();
     expect(p.basename(zip.path), startsWith('crumb-trail-backup-'));
@@ -73,6 +89,8 @@ void main() {
       )).single.row.rating,
       9,
     );
+    final plan = (await restored.planDao.plans()).single.plan;
+    expect((plan.name, plan.items.single.recipeId), ('Treats', id));
     await restored.close();
   });
 

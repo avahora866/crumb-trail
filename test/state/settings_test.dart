@@ -34,6 +34,17 @@ void main() {
     expect((await store.load()).homeGrouping, HomeGrouping.category);
   });
 
+  test('the daily meal plan is on at 8:00 until changed', () async {
+    final store = SettingsStore(dir);
+    final first = await store.load();
+    expect((first.planAlerts, first.planAlertMinutes), (true, 480));
+    await store.save(first.copyWith(planAlerts: false, planAlertMinutes: 1265));
+    final back = await SettingsStore(dir).load();
+    expect((back.planAlerts, back.planAlertMinutes), (false, 1265));
+    await store.file.writeAsString('{"planAlertMinutes": 5000}');
+    expect((await store.load()).planAlertMinutes, 480);
+  });
+
   test('a damaged or unknown settings file falls back to defaults', () async {
     final store = SettingsStore(dir);
     await store.file.writeAsString('{not json');

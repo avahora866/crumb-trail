@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'data/database.dart';
 import 'state/providers.dart';
 import 'ui/router.dart';
+import 'ui/meal_alerts_host.dart';
 import 'ui/share_receiver.dart';
 
 Future<void> main() async {
@@ -48,7 +49,7 @@ class CrumbTrailApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const seed = Color(0xFF8D5524); // brownie
-    return MaterialApp.router(
+    final app = MaterialApp.router(
       title: 'Crumb Trail',
       debugShowCheckedModeBanner: false,
       routerConfig: router,
@@ -66,5 +67,6 @@ class CrumbTrailApp extends StatelessWidget {
         ),
       ),
     );
+    return MealAlertsHost(router: router, child: app);
   }
 }

@@ -109,6 +109,23 @@ on the phone: there is no account and no server.
   idea's name; once that recipe is saved it keeps the idea's link and the idea leaves
   the list. Ideas are
   included in backups.
+- **Meal plan.** The calendar on the home screen opens it. A **plan** is 1 to 4 weeks
+  (Sunday to Saturday) of recipes, each with the days you eat it and when you make it:
+  fresh each day, or ahead, e.g. made on Sunday for Monday, Wednesday and Friday.
+  **Apply** copies a plan onto the calendar from a week you pick, once or repeating until
+  you stop it. One plan runs at a time, and one more can be lined up to follow it. The
+  **Schedule** lists what to make and what to eat each day; tick a make when it's done.
+  **Add meal** on the Schedule puts a recipe on any dates, with or without a plan running;
+  these are labelled **One-off** and stay until you skip them, whatever happens to the plan.
+  Moving, swapping or skipping something there never changes the saved plan. Saving a
+  change to the running plan asks whether to update the days ahead too. A recipe in a
+  plan or on the schedule can be archived but not deleted. Plans are included in backups.
+- **Daily meal plan notification.** Each morning with something planned, a notification
+  says what to make and eat that day; tapping it opens the Schedule. Settings →
+  **Daily meal plan** turns it off or changes the time (8:00 to start with). Android asks
+  for notification permission the first time a plan is applied. The app hands the phone
+  the days already on the schedule, so with a repeating plan open the app at least every
+  four weeks to keep them coming.
 - **Share to meal ideas.** Share a post from Instagram, TikTok or any other app and pick
   Crumb Trail: a new meal idea opens with the link filled in, and you give it a name.
   Any other shared text goes in the notes. The app doesn't open the link or read the post.
@@ -128,10 +145,10 @@ SQLite through Drift, navigation uses go_router. Backups use `archive`, `file_pi
 
 | Layer  | Where | What |
 |--------|-------|------|
-| Domain | `lib/domain/` | Pure Dart, no Flutter: `models.dart`, `resolver.dart` (`ChainBuilder`, `Resolver`), `version_diff.dart`, `recipe_parser.dart`, `step_timers.dart`, `import_builder.dart`, `step_text.dart`, `shared_idea.dart` |
-| Data   | `lib/data/` | Drift tables (the eight tables of the design, plus `idea`, `idea_tag`, `recipe_tag_name` and `recipe_tag`), DAOs (`RecipeDao`, `VersionDao`, `BakeDao`, `IdeaDao`, `TagDao`) and `recipe_import.dart`, which saves a pasted recipe |
+| Domain | `lib/domain/` | Pure Dart, no Flutter: `models.dart`, `resolver.dart` (`ChainBuilder`, `Resolver`), `version_diff.dart`, `recipe_parser.dart`, `step_timers.dart`, `import_builder.dart`, `step_text.dart`, `shared_idea.dart`, `meal_plan.dart` (lays a plan onto dates) |
+| Data   | `lib/data/` | Drift tables (the eight tables of the design, plus `idea`, `idea_tag`, `recipe_tag_name`, `recipe_tag`, and six for meal plans: `meal_plan`, `plan_item`, `plan_item_day`, `plan_run`, `schedule_make`, `schedule_eat`), DAOs (`RecipeDao`, `VersionDao`, `BakeDao`, `IdeaDao`, `TagDao`, `PlanDao`) and `recipe_import.dart`, which saves a pasted recipe |
 | State  | `lib/state/` | Riverpod providers. Each write bumps `dbRevisionProvider`, so read providers refetch. App settings are in `settings.dart`. |
-| UI     | `lib/ui/` | Recipe list (search, favourites), detail, editor, branches & history, compare, bake log, accept update, paste, meal ideas, settings |
+| UI     | `lib/ui/` | Recipe list (search, favourites), detail, editor, branches & history, compare, bake log, accept update, paste, meal ideas, meal plan, settings |
 | Backup | `lib/backup/` | Zip export (`VACUUM INTO` + photos + manifest), validated import |
 
 Android code (`android/`) adds the share-to-app intent (`MainActivity.kt`) and the Auto
@@ -155,12 +172,12 @@ There is nothing to configure for debug builds. The app keeps its database
 
 ```sh
 flutter analyze
-flutter test           # resolver, parser, DAO, import, backup, settings, ideas, tags, home and UI flow tests
+flutter test           # resolver, parser, DAO, import, backup, settings, ideas, tags, meal plan, home and UI flow tests
 ```
 
 Widget tests run headless. Set `SCREENSHOT_DIR` to a folder to have `app_flow_test.dart`,
-`import_flow_test.dart`, `labels_flow_test.dart`, `home_flow_test.dart` and
-`detail_flow_test.dart` save a PNG of each screen; they load the Material fonts from
+`import_flow_test.dart`, `labels_flow_test.dart`, `home_flow_test.dart`,
+`meal_plan_flow_test.dart` and `detail_flow_test.dart` save a PNG of each screen; they load the Material fonts from
 `$FLUTTER_ROOT/bin/cache/artifacts/material_fonts`.
 
 ## Signing

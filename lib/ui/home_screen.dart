@@ -48,6 +48,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         title: const Text('Crumb Trail'),
         actions: [
           IconButton(
+            tooltip: 'Meal plan',
+            icon: const Icon(Icons.calendar_month_outlined),
+            onPressed: () => context.push('/plan'),
+          ),
+          IconButton(
             tooltip: 'Meal ideas',
             icon: const Icon(Icons.lightbulb_outline),
             onPressed: () => context.push('/ideas'),

@@ -1594,7 +1594,7 @@ class RecipeRow extends DataClass implements Insertable<RecipeRow> {
   final int? rejectedParentVersionId;
 
   /// Web address the idea came from, e.g. an Instagram post; set on masters
-  /// only. Added in schema 9.
+  /// only. Added in schema 9 (see the note on 9 to 11 in `database.dart`).
   final String? sourceLink;
   const RecipeRow({
     required this.id,
@@ -4785,6 +4785,2180 @@ class RecipeTagsCompanion extends UpdateCompanion<RecipeTagRow> {
   }
 }
 
+class $MealPlansTable extends MealPlans
+    with TableInfo<$MealPlansTable, MealPlanRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MealPlansTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _weeksMeta = const VerificationMeta('weeks');
+  @override
+  late final GeneratedColumn<int> weeks = GeneratedColumn<int>(
+    'weeks',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, weeks, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'meal_plan';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MealPlanRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('weeks')) {
+      context.handle(
+        _weeksMeta,
+        weeks.isAcceptableOrUnknown(data['weeks']!, _weeksMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_weeksMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MealPlanRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MealPlanRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      weeks: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}weeks'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $MealPlansTable createAlias(String alias) {
+    return $MealPlansTable(attachedDatabase, alias);
+  }
+}
+
+class MealPlanRow extends DataClass implements Insertable<MealPlanRow> {
+  final int id;
+  final String name;
+  final int weeks;
+  final int createdAt;
+  const MealPlanRow({
+    required this.id,
+    required this.name,
+    required this.weeks,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['weeks'] = Variable<int>(weeks);
+    map['created_at'] = Variable<int>(createdAt);
+    return map;
+  }
+
+  MealPlansCompanion toCompanion(bool nullToAbsent) {
+    return MealPlansCompanion(
+      id: Value(id),
+      name: Value(name),
+      weeks: Value(weeks),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory MealPlanRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MealPlanRow(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      weeks: serializer.fromJson<int>(json['weeks']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'weeks': serializer.toJson<int>(weeks),
+      'createdAt': serializer.toJson<int>(createdAt),
+    };
+  }
+
+  MealPlanRow copyWith({int? id, String? name, int? weeks, int? createdAt}) =>
+      MealPlanRow(
+        id: id ?? this.id,
+        name: name ?? this.name,
+        weeks: weeks ?? this.weeks,
+        createdAt: createdAt ?? this.createdAt,
+      );
+  MealPlanRow copyWithCompanion(MealPlansCompanion data) {
+    return MealPlanRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      weeks: data.weeks.present ? data.weeks.value : this.weeks,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MealPlanRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('weeks: $weeks, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, weeks, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MealPlanRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.weeks == this.weeks &&
+          other.createdAt == this.createdAt);
+}
+
+class MealPlansCompanion extends UpdateCompanion<MealPlanRow> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<int> weeks;
+  final Value<int> createdAt;
+  const MealPlansCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.weeks = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  MealPlansCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    required int weeks,
+    required int createdAt,
+  }) : name = Value(name),
+       weeks = Value(weeks),
+       createdAt = Value(createdAt);
+  static Insertable<MealPlanRow> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<int>? weeks,
+    Expression<int>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (weeks != null) 'weeks': weeks,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  MealPlansCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<int>? weeks,
+    Value<int>? createdAt,
+  }) {
+    return MealPlansCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      weeks: weeks ?? this.weeks,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (weeks.present) {
+      map['weeks'] = Variable<int>(weeks.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MealPlansCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('weeks: $weeks, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PlanItemsTable extends PlanItems
+    with TableInfo<$PlanItemsTable, PlanItemRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlanItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _planIdMeta = const VerificationMeta('planId');
+  @override
+  late final GeneratedColumn<int> planId = GeneratedColumn<int>(
+    'plan_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES meal_plan (id)',
+    ),
+  );
+  static const VerificationMeta _recipeIdMeta = const VerificationMeta(
+    'recipeId',
+  );
+  @override
+  late final GeneratedColumn<int> recipeId = GeneratedColumn<int>(
+    'recipe_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES recipe (id)',
+    ),
+  );
+  static const VerificationMeta _mealMeta = const VerificationMeta('meal');
+  @override
+  late final GeneratedColumn<String> meal = GeneratedColumn<String>(
+    'meal',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _makeDayMeta = const VerificationMeta(
+    'makeDay',
+  );
+  @override
+  late final GeneratedColumn<int> makeDay = GeneratedColumn<int>(
+    'make_day',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _everyWeekMeta = const VerificationMeta(
+    'everyWeek',
+  );
+  @override
+  late final GeneratedColumn<bool> everyWeek = GeneratedColumn<bool>(
+    'every_week',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("every_week" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _servingsMeta = const VerificationMeta(
+    'servings',
+  );
+  @override
+  late final GeneratedColumn<int> servings = GeneratedColumn<int>(
+    'servings',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    planId,
+    recipeId,
+    meal,
+    makeDay,
+    everyWeek,
+    servings,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'plan_item';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlanItemRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('plan_id')) {
+      context.handle(
+        _planIdMeta,
+        planId.isAcceptableOrUnknown(data['plan_id']!, _planIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_planIdMeta);
+    }
+    if (data.containsKey('recipe_id')) {
+      context.handle(
+        _recipeIdMeta,
+        recipeId.isAcceptableOrUnknown(data['recipe_id']!, _recipeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recipeIdMeta);
+    }
+    if (data.containsKey('meal')) {
+      context.handle(
+        _mealMeta,
+        meal.isAcceptableOrUnknown(data['meal']!, _mealMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mealMeta);
+    }
+    if (data.containsKey('make_day')) {
+      context.handle(
+        _makeDayMeta,
+        makeDay.isAcceptableOrUnknown(data['make_day']!, _makeDayMeta),
+      );
+    }
+    if (data.containsKey('every_week')) {
+      context.handle(
+        _everyWeekMeta,
+        everyWeek.isAcceptableOrUnknown(data['every_week']!, _everyWeekMeta),
+      );
+    }
+    if (data.containsKey('servings')) {
+      context.handle(
+        _servingsMeta,
+        servings.isAcceptableOrUnknown(data['servings']!, _servingsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_servingsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PlanItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlanItemRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      planId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}plan_id'],
+      )!,
+      recipeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}recipe_id'],
+      )!,
+      meal: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meal'],
+      )!,
+      makeDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}make_day'],
+      ),
+      everyWeek: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}every_week'],
+      )!,
+      servings: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}servings'],
+      )!,
+    );
+  }
+
+  @override
+  $PlanItemsTable createAlias(String alias) {
+    return $PlanItemsTable(attachedDatabase, alias);
+  }
+}
+
+class PlanItemRow extends DataClass implements Insertable<PlanItemRow> {
+  final int id;
+  final int planId;
+  final int recipeId;
+
+  /// [Meal] name.
+  final String meal;
+
+  /// Plan day (0 = first Sunday) it is made; NULL = fresh each day.
+  final int? makeDay;
+  final bool everyWeek;
+  final int servings;
+  const PlanItemRow({
+    required this.id,
+    required this.planId,
+    required this.recipeId,
+    required this.meal,
+    this.makeDay,
+    required this.everyWeek,
+    required this.servings,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['plan_id'] = Variable<int>(planId);
+    map['recipe_id'] = Variable<int>(recipeId);
+    map['meal'] = Variable<String>(meal);
+    if (!nullToAbsent || makeDay != null) {
+      map['make_day'] = Variable<int>(makeDay);
+    }
+    map['every_week'] = Variable<bool>(everyWeek);
+    map['servings'] = Variable<int>(servings);
+    return map;
+  }
+
+  PlanItemsCompanion toCompanion(bool nullToAbsent) {
+    return PlanItemsCompanion(
+      id: Value(id),
+      planId: Value(planId),
+      recipeId: Value(recipeId),
+      meal: Value(meal),
+      makeDay: makeDay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(makeDay),
+      everyWeek: Value(everyWeek),
+      servings: Value(servings),
+    );
+  }
+
+  factory PlanItemRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlanItemRow(
+      id: serializer.fromJson<int>(json['id']),
+      planId: serializer.fromJson<int>(json['planId']),
+      recipeId: serializer.fromJson<int>(json['recipeId']),
+      meal: serializer.fromJson<String>(json['meal']),
+      makeDay: serializer.fromJson<int?>(json['makeDay']),
+      everyWeek: serializer.fromJson<bool>(json['everyWeek']),
+      servings: serializer.fromJson<int>(json['servings']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'planId': serializer.toJson<int>(planId),
+      'recipeId': serializer.toJson<int>(recipeId),
+      'meal': serializer.toJson<String>(meal),
+      'makeDay': serializer.toJson<int?>(makeDay),
+      'everyWeek': serializer.toJson<bool>(everyWeek),
+      'servings': serializer.toJson<int>(servings),
+    };
+  }
+
+  PlanItemRow copyWith({
+    int? id,
+    int? planId,
+    int? recipeId,
+    String? meal,
+    Value<int?> makeDay = const Value.absent(),
+    bool? everyWeek,
+    int? servings,
+  }) => PlanItemRow(
+    id: id ?? this.id,
+    planId: planId ?? this.planId,
+    recipeId: recipeId ?? this.recipeId,
+    meal: meal ?? this.meal,
+    makeDay: makeDay.present ? makeDay.value : this.makeDay,
+    everyWeek: everyWeek ?? this.everyWeek,
+    servings: servings ?? this.servings,
+  );
+  PlanItemRow copyWithCompanion(PlanItemsCompanion data) {
+    return PlanItemRow(
+      id: data.id.present ? data.id.value : this.id,
+      planId: data.planId.present ? data.planId.value : this.planId,
+      recipeId: data.recipeId.present ? data.recipeId.value : this.recipeId,
+      meal: data.meal.present ? data.meal.value : this.meal,
+      makeDay: data.makeDay.present ? data.makeDay.value : this.makeDay,
+      everyWeek: data.everyWeek.present ? data.everyWeek.value : this.everyWeek,
+      servings: data.servings.present ? data.servings.value : this.servings,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlanItemRow(')
+          ..write('id: $id, ')
+          ..write('planId: $planId, ')
+          ..write('recipeId: $recipeId, ')
+          ..write('meal: $meal, ')
+          ..write('makeDay: $makeDay, ')
+          ..write('everyWeek: $everyWeek, ')
+          ..write('servings: $servings')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, planId, recipeId, meal, makeDay, everyWeek, servings);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlanItemRow &&
+          other.id == this.id &&
+          other.planId == this.planId &&
+          other.recipeId == this.recipeId &&
+          other.meal == this.meal &&
+          other.makeDay == this.makeDay &&
+          other.everyWeek == this.everyWeek &&
+          other.servings == this.servings);
+}
+
+class PlanItemsCompanion extends UpdateCompanion<PlanItemRow> {
+  final Value<int> id;
+  final Value<int> planId;
+  final Value<int> recipeId;
+  final Value<String> meal;
+  final Value<int?> makeDay;
+  final Value<bool> everyWeek;
+  final Value<int> servings;
+  const PlanItemsCompanion({
+    this.id = const Value.absent(),
+    this.planId = const Value.absent(),
+    this.recipeId = const Value.absent(),
+    this.meal = const Value.absent(),
+    this.makeDay = const Value.absent(),
+    this.everyWeek = const Value.absent(),
+    this.servings = const Value.absent(),
+  });
+  PlanItemsCompanion.insert({
+    this.id = const Value.absent(),
+    required int planId,
+    required int recipeId,
+    required String meal,
+    this.makeDay = const Value.absent(),
+    this.everyWeek = const Value.absent(),
+    required int servings,
+  }) : planId = Value(planId),
+       recipeId = Value(recipeId),
+       meal = Value(meal),
+       servings = Value(servings);
+  static Insertable<PlanItemRow> custom({
+    Expression<int>? id,
+    Expression<int>? planId,
+    Expression<int>? recipeId,
+    Expression<String>? meal,
+    Expression<int>? makeDay,
+    Expression<bool>? everyWeek,
+    Expression<int>? servings,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (planId != null) 'plan_id': planId,
+      if (recipeId != null) 'recipe_id': recipeId,
+      if (meal != null) 'meal': meal,
+      if (makeDay != null) 'make_day': makeDay,
+      if (everyWeek != null) 'every_week': everyWeek,
+      if (servings != null) 'servings': servings,
+    });
+  }
+
+  PlanItemsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? planId,
+    Value<int>? recipeId,
+    Value<String>? meal,
+    Value<int?>? makeDay,
+    Value<bool>? everyWeek,
+    Value<int>? servings,
+  }) {
+    return PlanItemsCompanion(
+      id: id ?? this.id,
+      planId: planId ?? this.planId,
+      recipeId: recipeId ?? this.recipeId,
+      meal: meal ?? this.meal,
+      makeDay: makeDay ?? this.makeDay,
+      everyWeek: everyWeek ?? this.everyWeek,
+      servings: servings ?? this.servings,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (planId.present) {
+      map['plan_id'] = Variable<int>(planId.value);
+    }
+    if (recipeId.present) {
+      map['recipe_id'] = Variable<int>(recipeId.value);
+    }
+    if (meal.present) {
+      map['meal'] = Variable<String>(meal.value);
+    }
+    if (makeDay.present) {
+      map['make_day'] = Variable<int>(makeDay.value);
+    }
+    if (everyWeek.present) {
+      map['every_week'] = Variable<bool>(everyWeek.value);
+    }
+    if (servings.present) {
+      map['servings'] = Variable<int>(servings.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlanItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('planId: $planId, ')
+          ..write('recipeId: $recipeId, ')
+          ..write('meal: $meal, ')
+          ..write('makeDay: $makeDay, ')
+          ..write('everyWeek: $everyWeek, ')
+          ..write('servings: $servings')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PlanItemDaysTable extends PlanItemDays
+    with TableInfo<$PlanItemDaysTable, PlanItemDayRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlanItemDaysTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
+  @override
+  late final GeneratedColumn<int> itemId = GeneratedColumn<int>(
+    'item_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES plan_item (id)',
+    ),
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<int> day = GeneratedColumn<int>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [itemId, day];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'plan_item_day';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlanItemDayRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('item_id')) {
+      context.handle(
+        _itemIdMeta,
+        itemId.isAcceptableOrUnknown(data['item_id']!, _itemIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_itemIdMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {itemId, day};
+  @override
+  PlanItemDayRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlanItemDayRow(
+      itemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}item_id'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day'],
+      )!,
+    );
+  }
+
+  @override
+  $PlanItemDaysTable createAlias(String alias) {
+    return $PlanItemDaysTable(attachedDatabase, alias);
+  }
+}
+
+class PlanItemDayRow extends DataClass implements Insertable<PlanItemDayRow> {
+  final int itemId;
+  final int day;
+  const PlanItemDayRow({required this.itemId, required this.day});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['item_id'] = Variable<int>(itemId);
+    map['day'] = Variable<int>(day);
+    return map;
+  }
+
+  PlanItemDaysCompanion toCompanion(bool nullToAbsent) {
+    return PlanItemDaysCompanion(itemId: Value(itemId), day: Value(day));
+  }
+
+  factory PlanItemDayRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlanItemDayRow(
+      itemId: serializer.fromJson<int>(json['itemId']),
+      day: serializer.fromJson<int>(json['day']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'itemId': serializer.toJson<int>(itemId),
+      'day': serializer.toJson<int>(day),
+    };
+  }
+
+  PlanItemDayRow copyWith({int? itemId, int? day}) =>
+      PlanItemDayRow(itemId: itemId ?? this.itemId, day: day ?? this.day);
+  PlanItemDayRow copyWithCompanion(PlanItemDaysCompanion data) {
+    return PlanItemDayRow(
+      itemId: data.itemId.present ? data.itemId.value : this.itemId,
+      day: data.day.present ? data.day.value : this.day,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlanItemDayRow(')
+          ..write('itemId: $itemId, ')
+          ..write('day: $day')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(itemId, day);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlanItemDayRow &&
+          other.itemId == this.itemId &&
+          other.day == this.day);
+}
+
+class PlanItemDaysCompanion extends UpdateCompanion<PlanItemDayRow> {
+  final Value<int> itemId;
+  final Value<int> day;
+  final Value<int> rowid;
+  const PlanItemDaysCompanion({
+    this.itemId = const Value.absent(),
+    this.day = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlanItemDaysCompanion.insert({
+    required int itemId,
+    required int day,
+    this.rowid = const Value.absent(),
+  }) : itemId = Value(itemId),
+       day = Value(day);
+  static Insertable<PlanItemDayRow> custom({
+    Expression<int>? itemId,
+    Expression<int>? day,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (itemId != null) 'item_id': itemId,
+      if (day != null) 'day': day,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlanItemDaysCompanion copyWith({
+    Value<int>? itemId,
+    Value<int>? day,
+    Value<int>? rowid,
+  }) {
+    return PlanItemDaysCompanion(
+      itemId: itemId ?? this.itemId,
+      day: day ?? this.day,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (itemId.present) {
+      map['item_id'] = Variable<int>(itemId.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<int>(day.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlanItemDaysCompanion(')
+          ..write('itemId: $itemId, ')
+          ..write('day: $day, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PlanRunsTable extends PlanRuns
+    with TableInfo<$PlanRunsTable, PlanRunRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlanRunsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _planIdMeta = const VerificationMeta('planId');
+  @override
+  late final GeneratedColumn<int> planId = GeneratedColumn<int>(
+    'plan_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES meal_plan (id)',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startDayMeta = const VerificationMeta(
+    'startDay',
+  );
+  @override
+  late final GeneratedColumn<int> startDay = GeneratedColumn<int>(
+    'start_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _repeatsMeta = const VerificationMeta(
+    'repeats',
+  );
+  @override
+  late final GeneratedColumn<bool> repeats = GeneratedColumn<bool>(
+    'repeats',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("repeats" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _plannedEndMeta = const VerificationMeta(
+    'plannedEnd',
+  );
+  @override
+  late final GeneratedColumn<int> plannedEnd = GeneratedColumn<int>(
+    'planned_end',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _laidUntilMeta = const VerificationMeta(
+    'laidUntil',
+  );
+  @override
+  late final GeneratedColumn<int> laidUntil = GeneratedColumn<int>(
+    'laid_until',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endDayMeta = const VerificationMeta('endDay');
+  @override
+  late final GeneratedColumn<int> endDay = GeneratedColumn<int>(
+    'end_day',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    planId,
+    name,
+    startDay,
+    repeats,
+    plannedEnd,
+    laidUntil,
+    endDay,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'plan_run';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlanRunRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('plan_id')) {
+      context.handle(
+        _planIdMeta,
+        planId.isAcceptableOrUnknown(data['plan_id']!, _planIdMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('start_day')) {
+      context.handle(
+        _startDayMeta,
+        startDay.isAcceptableOrUnknown(data['start_day']!, _startDayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startDayMeta);
+    }
+    if (data.containsKey('repeats')) {
+      context.handle(
+        _repeatsMeta,
+        repeats.isAcceptableOrUnknown(data['repeats']!, _repeatsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_repeatsMeta);
+    }
+    if (data.containsKey('planned_end')) {
+      context.handle(
+        _plannedEndMeta,
+        plannedEnd.isAcceptableOrUnknown(data['planned_end']!, _plannedEndMeta),
+      );
+    }
+    if (data.containsKey('laid_until')) {
+      context.handle(
+        _laidUntilMeta,
+        laidUntil.isAcceptableOrUnknown(data['laid_until']!, _laidUntilMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_laidUntilMeta);
+    }
+    if (data.containsKey('end_day')) {
+      context.handle(
+        _endDayMeta,
+        endDay.isAcceptableOrUnknown(data['end_day']!, _endDayMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PlanRunRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlanRunRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      planId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}plan_id'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      startDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_day'],
+      )!,
+      repeats: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}repeats'],
+      )!,
+      plannedEnd: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}planned_end'],
+      ),
+      laidUntil: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}laid_until'],
+      )!,
+      endDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}end_day'],
+      ),
+    );
+  }
+
+  @override
+  $PlanRunsTable createAlias(String alias) {
+    return $PlanRunsTable(attachedDatabase, alias);
+  }
+}
+
+class PlanRunRow extends DataClass implements Insertable<PlanRunRow> {
+  final int id;
+
+  /// NULL once the saved plan is deleted; the schedule stays.
+  final int? planId;
+  final String name;
+  final int startDay;
+  final bool repeats;
+
+  /// The last day of a plan applied once, fixed when it is laid out so later
+  /// edits to the saved plan cannot move it; NULL when [repeats].
+  final int? plannedEnd;
+
+  /// The last day already copied onto the schedule.
+  final int laidUntil;
+
+  /// The last day allowed, when another plan or Stop cut the run short.
+  final int? endDay;
+  const PlanRunRow({
+    required this.id,
+    this.planId,
+    required this.name,
+    required this.startDay,
+    required this.repeats,
+    this.plannedEnd,
+    required this.laidUntil,
+    this.endDay,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || planId != null) {
+      map['plan_id'] = Variable<int>(planId);
+    }
+    map['name'] = Variable<String>(name);
+    map['start_day'] = Variable<int>(startDay);
+    map['repeats'] = Variable<bool>(repeats);
+    if (!nullToAbsent || plannedEnd != null) {
+      map['planned_end'] = Variable<int>(plannedEnd);
+    }
+    map['laid_until'] = Variable<int>(laidUntil);
+    if (!nullToAbsent || endDay != null) {
+      map['end_day'] = Variable<int>(endDay);
+    }
+    return map;
+  }
+
+  PlanRunsCompanion toCompanion(bool nullToAbsent) {
+    return PlanRunsCompanion(
+      id: Value(id),
+      planId: planId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(planId),
+      name: Value(name),
+      startDay: Value(startDay),
+      repeats: Value(repeats),
+      plannedEnd: plannedEnd == null && nullToAbsent
+          ? const Value.absent()
+          : Value(plannedEnd),
+      laidUntil: Value(laidUntil),
+      endDay: endDay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endDay),
+    );
+  }
+
+  factory PlanRunRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlanRunRow(
+      id: serializer.fromJson<int>(json['id']),
+      planId: serializer.fromJson<int?>(json['planId']),
+      name: serializer.fromJson<String>(json['name']),
+      startDay: serializer.fromJson<int>(json['startDay']),
+      repeats: serializer.fromJson<bool>(json['repeats']),
+      plannedEnd: serializer.fromJson<int?>(json['plannedEnd']),
+      laidUntil: serializer.fromJson<int>(json['laidUntil']),
+      endDay: serializer.fromJson<int?>(json['endDay']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'planId': serializer.toJson<int?>(planId),
+      'name': serializer.toJson<String>(name),
+      'startDay': serializer.toJson<int>(startDay),
+      'repeats': serializer.toJson<bool>(repeats),
+      'plannedEnd': serializer.toJson<int?>(plannedEnd),
+      'laidUntil': serializer.toJson<int>(laidUntil),
+      'endDay': serializer.toJson<int?>(endDay),
+    };
+  }
+
+  PlanRunRow copyWith({
+    int? id,
+    Value<int?> planId = const Value.absent(),
+    String? name,
+    int? startDay,
+    bool? repeats,
+    Value<int?> plannedEnd = const Value.absent(),
+    int? laidUntil,
+    Value<int?> endDay = const Value.absent(),
+  }) => PlanRunRow(
+    id: id ?? this.id,
+    planId: planId.present ? planId.value : this.planId,
+    name: name ?? this.name,
+    startDay: startDay ?? this.startDay,
+    repeats: repeats ?? this.repeats,
+    plannedEnd: plannedEnd.present ? plannedEnd.value : this.plannedEnd,
+    laidUntil: laidUntil ?? this.laidUntil,
+    endDay: endDay.present ? endDay.value : this.endDay,
+  );
+  PlanRunRow copyWithCompanion(PlanRunsCompanion data) {
+    return PlanRunRow(
+      id: data.id.present ? data.id.value : this.id,
+      planId: data.planId.present ? data.planId.value : this.planId,
+      name: data.name.present ? data.name.value : this.name,
+      startDay: data.startDay.present ? data.startDay.value : this.startDay,
+      repeats: data.repeats.present ? data.repeats.value : this.repeats,
+      plannedEnd: data.plannedEnd.present
+          ? data.plannedEnd.value
+          : this.plannedEnd,
+      laidUntil: data.laidUntil.present ? data.laidUntil.value : this.laidUntil,
+      endDay: data.endDay.present ? data.endDay.value : this.endDay,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlanRunRow(')
+          ..write('id: $id, ')
+          ..write('planId: $planId, ')
+          ..write('name: $name, ')
+          ..write('startDay: $startDay, ')
+          ..write('repeats: $repeats, ')
+          ..write('plannedEnd: $plannedEnd, ')
+          ..write('laidUntil: $laidUntil, ')
+          ..write('endDay: $endDay')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    planId,
+    name,
+    startDay,
+    repeats,
+    plannedEnd,
+    laidUntil,
+    endDay,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlanRunRow &&
+          other.id == this.id &&
+          other.planId == this.planId &&
+          other.name == this.name &&
+          other.startDay == this.startDay &&
+          other.repeats == this.repeats &&
+          other.plannedEnd == this.plannedEnd &&
+          other.laidUntil == this.laidUntil &&
+          other.endDay == this.endDay);
+}
+
+class PlanRunsCompanion extends UpdateCompanion<PlanRunRow> {
+  final Value<int> id;
+  final Value<int?> planId;
+  final Value<String> name;
+  final Value<int> startDay;
+  final Value<bool> repeats;
+  final Value<int?> plannedEnd;
+  final Value<int> laidUntil;
+  final Value<int?> endDay;
+  const PlanRunsCompanion({
+    this.id = const Value.absent(),
+    this.planId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.startDay = const Value.absent(),
+    this.repeats = const Value.absent(),
+    this.plannedEnd = const Value.absent(),
+    this.laidUntil = const Value.absent(),
+    this.endDay = const Value.absent(),
+  });
+  PlanRunsCompanion.insert({
+    this.id = const Value.absent(),
+    this.planId = const Value.absent(),
+    required String name,
+    required int startDay,
+    required bool repeats,
+    this.plannedEnd = const Value.absent(),
+    required int laidUntil,
+    this.endDay = const Value.absent(),
+  }) : name = Value(name),
+       startDay = Value(startDay),
+       repeats = Value(repeats),
+       laidUntil = Value(laidUntil);
+  static Insertable<PlanRunRow> custom({
+    Expression<int>? id,
+    Expression<int>? planId,
+    Expression<String>? name,
+    Expression<int>? startDay,
+    Expression<bool>? repeats,
+    Expression<int>? plannedEnd,
+    Expression<int>? laidUntil,
+    Expression<int>? endDay,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (planId != null) 'plan_id': planId,
+      if (name != null) 'name': name,
+      if (startDay != null) 'start_day': startDay,
+      if (repeats != null) 'repeats': repeats,
+      if (plannedEnd != null) 'planned_end': plannedEnd,
+      if (laidUntil != null) 'laid_until': laidUntil,
+      if (endDay != null) 'end_day': endDay,
+    });
+  }
+
+  PlanRunsCompanion copyWith({
+    Value<int>? id,
+    Value<int?>? planId,
+    Value<String>? name,
+    Value<int>? startDay,
+    Value<bool>? repeats,
+    Value<int?>? plannedEnd,
+    Value<int>? laidUntil,
+    Value<int?>? endDay,
+  }) {
+    return PlanRunsCompanion(
+      id: id ?? this.id,
+      planId: planId ?? this.planId,
+      name: name ?? this.name,
+      startDay: startDay ?? this.startDay,
+      repeats: repeats ?? this.repeats,
+      plannedEnd: plannedEnd ?? this.plannedEnd,
+      laidUntil: laidUntil ?? this.laidUntil,
+      endDay: endDay ?? this.endDay,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (planId.present) {
+      map['plan_id'] = Variable<int>(planId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (startDay.present) {
+      map['start_day'] = Variable<int>(startDay.value);
+    }
+    if (repeats.present) {
+      map['repeats'] = Variable<bool>(repeats.value);
+    }
+    if (plannedEnd.present) {
+      map['planned_end'] = Variable<int>(plannedEnd.value);
+    }
+    if (laidUntil.present) {
+      map['laid_until'] = Variable<int>(laidUntil.value);
+    }
+    if (endDay.present) {
+      map['end_day'] = Variable<int>(endDay.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlanRunsCompanion(')
+          ..write('id: $id, ')
+          ..write('planId: $planId, ')
+          ..write('name: $name, ')
+          ..write('startDay: $startDay, ')
+          ..write('repeats: $repeats, ')
+          ..write('plannedEnd: $plannedEnd, ')
+          ..write('laidUntil: $laidUntil, ')
+          ..write('endDay: $endDay')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ScheduleMakesTable extends ScheduleMakes
+    with TableInfo<$ScheduleMakesTable, ScheduleMakeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ScheduleMakesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _runIdMeta = const VerificationMeta('runId');
+  @override
+  late final GeneratedColumn<int> runId = GeneratedColumn<int>(
+    'run_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES plan_run (id)',
+    ),
+  );
+  static const VerificationMeta _recipeIdMeta = const VerificationMeta(
+    'recipeId',
+  );
+  @override
+  late final GeneratedColumn<int> recipeId = GeneratedColumn<int>(
+    'recipe_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES recipe (id)',
+    ),
+  );
+  static const VerificationMeta _mealMeta = const VerificationMeta('meal');
+  @override
+  late final GeneratedColumn<String> meal = GeneratedColumn<String>(
+    'meal',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<int> day = GeneratedColumn<int>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _servingsMeta = const VerificationMeta(
+    'servings',
+  );
+  @override
+  late final GeneratedColumn<int> servings = GeneratedColumn<int>(
+    'servings',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _doneMeta = const VerificationMeta('done');
+  @override
+  late final GeneratedColumn<bool> done = GeneratedColumn<bool>(
+    'done',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("done" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    runId,
+    recipeId,
+    meal,
+    day,
+    servings,
+    done,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'schedule_make';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ScheduleMakeRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('run_id')) {
+      context.handle(
+        _runIdMeta,
+        runId.isAcceptableOrUnknown(data['run_id']!, _runIdMeta),
+      );
+    }
+    if (data.containsKey('recipe_id')) {
+      context.handle(
+        _recipeIdMeta,
+        recipeId.isAcceptableOrUnknown(data['recipe_id']!, _recipeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recipeIdMeta);
+    }
+    if (data.containsKey('meal')) {
+      context.handle(
+        _mealMeta,
+        meal.isAcceptableOrUnknown(data['meal']!, _mealMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mealMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('servings')) {
+      context.handle(
+        _servingsMeta,
+        servings.isAcceptableOrUnknown(data['servings']!, _servingsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_servingsMeta);
+    }
+    if (data.containsKey('done')) {
+      context.handle(
+        _doneMeta,
+        done.isAcceptableOrUnknown(data['done']!, _doneMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ScheduleMakeRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ScheduleMakeRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      runId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}run_id'],
+      ),
+      recipeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}recipe_id'],
+      )!,
+      meal: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meal'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day'],
+      )!,
+      servings: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}servings'],
+      )!,
+      done: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}done'],
+      )!,
+    );
+  }
+
+  @override
+  $ScheduleMakesTable createAlias(String alias) {
+    return $ScheduleMakesTable(attachedDatabase, alias);
+  }
+}
+
+class ScheduleMakeRow extends DataClass implements Insertable<ScheduleMakeRow> {
+  final int id;
+
+  /// NULL = added to the calendar by hand, not from a plan.
+  final int? runId;
+  final int recipeId;
+
+  /// [Meal] name.
+  final String meal;
+  final int day;
+  final int servings;
+  final bool done;
+  const ScheduleMakeRow({
+    required this.id,
+    this.runId,
+    required this.recipeId,
+    required this.meal,
+    required this.day,
+    required this.servings,
+    required this.done,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || runId != null) {
+      map['run_id'] = Variable<int>(runId);
+    }
+    map['recipe_id'] = Variable<int>(recipeId);
+    map['meal'] = Variable<String>(meal);
+    map['day'] = Variable<int>(day);
+    map['servings'] = Variable<int>(servings);
+    map['done'] = Variable<bool>(done);
+    return map;
+  }
+
+  ScheduleMakesCompanion toCompanion(bool nullToAbsent) {
+    return ScheduleMakesCompanion(
+      id: Value(id),
+      runId: runId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(runId),
+      recipeId: Value(recipeId),
+      meal: Value(meal),
+      day: Value(day),
+      servings: Value(servings),
+      done: Value(done),
+    );
+  }
+
+  factory ScheduleMakeRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ScheduleMakeRow(
+      id: serializer.fromJson<int>(json['id']),
+      runId: serializer.fromJson<int?>(json['runId']),
+      recipeId: serializer.fromJson<int>(json['recipeId']),
+      meal: serializer.fromJson<String>(json['meal']),
+      day: serializer.fromJson<int>(json['day']),
+      servings: serializer.fromJson<int>(json['servings']),
+      done: serializer.fromJson<bool>(json['done']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'runId': serializer.toJson<int?>(runId),
+      'recipeId': serializer.toJson<int>(recipeId),
+      'meal': serializer.toJson<String>(meal),
+      'day': serializer.toJson<int>(day),
+      'servings': serializer.toJson<int>(servings),
+      'done': serializer.toJson<bool>(done),
+    };
+  }
+
+  ScheduleMakeRow copyWith({
+    int? id,
+    Value<int?> runId = const Value.absent(),
+    int? recipeId,
+    String? meal,
+    int? day,
+    int? servings,
+    bool? done,
+  }) => ScheduleMakeRow(
+    id: id ?? this.id,
+    runId: runId.present ? runId.value : this.runId,
+    recipeId: recipeId ?? this.recipeId,
+    meal: meal ?? this.meal,
+    day: day ?? this.day,
+    servings: servings ?? this.servings,
+    done: done ?? this.done,
+  );
+  ScheduleMakeRow copyWithCompanion(ScheduleMakesCompanion data) {
+    return ScheduleMakeRow(
+      id: data.id.present ? data.id.value : this.id,
+      runId: data.runId.present ? data.runId.value : this.runId,
+      recipeId: data.recipeId.present ? data.recipeId.value : this.recipeId,
+      meal: data.meal.present ? data.meal.value : this.meal,
+      day: data.day.present ? data.day.value : this.day,
+      servings: data.servings.present ? data.servings.value : this.servings,
+      done: data.done.present ? data.done.value : this.done,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ScheduleMakeRow(')
+          ..write('id: $id, ')
+          ..write('runId: $runId, ')
+          ..write('recipeId: $recipeId, ')
+          ..write('meal: $meal, ')
+          ..write('day: $day, ')
+          ..write('servings: $servings, ')
+          ..write('done: $done')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, runId, recipeId, meal, day, servings, done);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ScheduleMakeRow &&
+          other.id == this.id &&
+          other.runId == this.runId &&
+          other.recipeId == this.recipeId &&
+          other.meal == this.meal &&
+          other.day == this.day &&
+          other.servings == this.servings &&
+          other.done == this.done);
+}
+
+class ScheduleMakesCompanion extends UpdateCompanion<ScheduleMakeRow> {
+  final Value<int> id;
+  final Value<int?> runId;
+  final Value<int> recipeId;
+  final Value<String> meal;
+  final Value<int> day;
+  final Value<int> servings;
+  final Value<bool> done;
+  const ScheduleMakesCompanion({
+    this.id = const Value.absent(),
+    this.runId = const Value.absent(),
+    this.recipeId = const Value.absent(),
+    this.meal = const Value.absent(),
+    this.day = const Value.absent(),
+    this.servings = const Value.absent(),
+    this.done = const Value.absent(),
+  });
+  ScheduleMakesCompanion.insert({
+    this.id = const Value.absent(),
+    this.runId = const Value.absent(),
+    required int recipeId,
+    required String meal,
+    required int day,
+    required int servings,
+    this.done = const Value.absent(),
+  }) : recipeId = Value(recipeId),
+       meal = Value(meal),
+       day = Value(day),
+       servings = Value(servings);
+  static Insertable<ScheduleMakeRow> custom({
+    Expression<int>? id,
+    Expression<int>? runId,
+    Expression<int>? recipeId,
+    Expression<String>? meal,
+    Expression<int>? day,
+    Expression<int>? servings,
+    Expression<bool>? done,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (runId != null) 'run_id': runId,
+      if (recipeId != null) 'recipe_id': recipeId,
+      if (meal != null) 'meal': meal,
+      if (day != null) 'day': day,
+      if (servings != null) 'servings': servings,
+      if (done != null) 'done': done,
+    });
+  }
+
+  ScheduleMakesCompanion copyWith({
+    Value<int>? id,
+    Value<int?>? runId,
+    Value<int>? recipeId,
+    Value<String>? meal,
+    Value<int>? day,
+    Value<int>? servings,
+    Value<bool>? done,
+  }) {
+    return ScheduleMakesCompanion(
+      id: id ?? this.id,
+      runId: runId ?? this.runId,
+      recipeId: recipeId ?? this.recipeId,
+      meal: meal ?? this.meal,
+      day: day ?? this.day,
+      servings: servings ?? this.servings,
+      done: done ?? this.done,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (runId.present) {
+      map['run_id'] = Variable<int>(runId.value);
+    }
+    if (recipeId.present) {
+      map['recipe_id'] = Variable<int>(recipeId.value);
+    }
+    if (meal.present) {
+      map['meal'] = Variable<String>(meal.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<int>(day.value);
+    }
+    if (servings.present) {
+      map['servings'] = Variable<int>(servings.value);
+    }
+    if (done.present) {
+      map['done'] = Variable<bool>(done.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ScheduleMakesCompanion(')
+          ..write('id: $id, ')
+          ..write('runId: $runId, ')
+          ..write('recipeId: $recipeId, ')
+          ..write('meal: $meal, ')
+          ..write('day: $day, ')
+          ..write('servings: $servings, ')
+          ..write('done: $done')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ScheduleEatsTable extends ScheduleEats
+    with TableInfo<$ScheduleEatsTable, ScheduleEatRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ScheduleEatsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _makeIdMeta = const VerificationMeta('makeId');
+  @override
+  late final GeneratedColumn<int> makeId = GeneratedColumn<int>(
+    'make_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES schedule_make (id)',
+    ),
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<int> day = GeneratedColumn<int>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, makeId, day];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'schedule_eat';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ScheduleEatRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('make_id')) {
+      context.handle(
+        _makeIdMeta,
+        makeId.isAcceptableOrUnknown(data['make_id']!, _makeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_makeIdMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ScheduleEatRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ScheduleEatRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      makeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}make_id'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day'],
+      )!,
+    );
+  }
+
+  @override
+  $ScheduleEatsTable createAlias(String alias) {
+    return $ScheduleEatsTable(attachedDatabase, alias);
+  }
+}
+
+class ScheduleEatRow extends DataClass implements Insertable<ScheduleEatRow> {
+  final int id;
+  final int makeId;
+  final int day;
+  const ScheduleEatRow({
+    required this.id,
+    required this.makeId,
+    required this.day,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['make_id'] = Variable<int>(makeId);
+    map['day'] = Variable<int>(day);
+    return map;
+  }
+
+  ScheduleEatsCompanion toCompanion(bool nullToAbsent) {
+    return ScheduleEatsCompanion(
+      id: Value(id),
+      makeId: Value(makeId),
+      day: Value(day),
+    );
+  }
+
+  factory ScheduleEatRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ScheduleEatRow(
+      id: serializer.fromJson<int>(json['id']),
+      makeId: serializer.fromJson<int>(json['makeId']),
+      day: serializer.fromJson<int>(json['day']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'makeId': serializer.toJson<int>(makeId),
+      'day': serializer.toJson<int>(day),
+    };
+  }
+
+  ScheduleEatRow copyWith({int? id, int? makeId, int? day}) => ScheduleEatRow(
+    id: id ?? this.id,
+    makeId: makeId ?? this.makeId,
+    day: day ?? this.day,
+  );
+  ScheduleEatRow copyWithCompanion(ScheduleEatsCompanion data) {
+    return ScheduleEatRow(
+      id: data.id.present ? data.id.value : this.id,
+      makeId: data.makeId.present ? data.makeId.value : this.makeId,
+      day: data.day.present ? data.day.value : this.day,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ScheduleEatRow(')
+          ..write('id: $id, ')
+          ..write('makeId: $makeId, ')
+          ..write('day: $day')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, makeId, day);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ScheduleEatRow &&
+          other.id == this.id &&
+          other.makeId == this.makeId &&
+          other.day == this.day);
+}
+
+class ScheduleEatsCompanion extends UpdateCompanion<ScheduleEatRow> {
+  final Value<int> id;
+  final Value<int> makeId;
+  final Value<int> day;
+  const ScheduleEatsCompanion({
+    this.id = const Value.absent(),
+    this.makeId = const Value.absent(),
+    this.day = const Value.absent(),
+  });
+  ScheduleEatsCompanion.insert({
+    this.id = const Value.absent(),
+    required int makeId,
+    required int day,
+  }) : makeId = Value(makeId),
+       day = Value(day);
+  static Insertable<ScheduleEatRow> custom({
+    Expression<int>? id,
+    Expression<int>? makeId,
+    Expression<int>? day,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (makeId != null) 'make_id': makeId,
+      if (day != null) 'day': day,
+    });
+  }
+
+  ScheduleEatsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? makeId,
+    Value<int>? day,
+  }) {
+    return ScheduleEatsCompanion(
+      id: id ?? this.id,
+      makeId: makeId ?? this.makeId,
+      day: day ?? this.day,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (makeId.present) {
+      map['make_id'] = Variable<int>(makeId.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<int>(day.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ScheduleEatsCompanion(')
+          ..write('id: $id, ')
+          ..write('makeId: $makeId, ')
+          ..write('day: $day')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   late final $IngredientsTable ingredients = $IngredientsTable(this);
@@ -4799,6 +6973,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $IdeaTagsTable ideaTags = $IdeaTagsTable(this);
   late final $RecipeTagNamesTable recipeTagNames = $RecipeTagNamesTable(this);
   late final $RecipeTagsTable recipeTags = $RecipeTagsTable(this);
+  late final $MealPlansTable mealPlans = $MealPlansTable(this);
+  late final $PlanItemsTable planItems = $PlanItemsTable(this);
+  late final $PlanItemDaysTable planItemDays = $PlanItemDaysTable(this);
+  late final $PlanRunsTable planRuns = $PlanRunsTable(this);
+  late final $ScheduleMakesTable scheduleMakes = $ScheduleMakesTable(this);
+  late final $ScheduleEatsTable scheduleEats = $ScheduleEatsTable(this);
   late final Index idxRecipeParent = Index(
     'idx_recipe_parent',
     'CREATE INDEX idx_recipe_parent ON recipe (parent_recipe_id)',
@@ -4823,11 +7003,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_bake_chain_version',
     'CREATE INDEX idx_bake_chain_version ON bake_chain (version_id)',
   );
+  late final Index idxScheduleMakeRun = Index(
+    'idx_schedule_make_run',
+    'CREATE INDEX idx_schedule_make_run ON schedule_make (run_id)',
+  );
+  late final Index idxScheduleEatMake = Index(
+    'idx_schedule_eat_make',
+    'CREATE INDEX idx_schedule_eat_make ON schedule_eat (make_id)',
+  );
   late final RecipeDao recipeDao = RecipeDao(this as AppDatabase);
   late final VersionDao versionDao = VersionDao(this as AppDatabase);
   late final BakeDao bakeDao = BakeDao(this as AppDatabase);
   late final IdeaDao ideaDao = IdeaDao(this as AppDatabase);
   late final TagDao tagDao = TagDao(this as AppDatabase);
+  late final PlanDao planDao = PlanDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4845,11 +7034,19 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     ideaTags,
     recipeTagNames,
     recipeTags,
+    mealPlans,
+    planItems,
+    planItemDays,
+    planRuns,
+    scheduleMakes,
+    scheduleEats,
     idxRecipeParent,
     idxVersionRecipeBranch,
     idxLineVersion,
     idxStepVersion,
     idxBakeLeaf,
     idxBakeChainVersion,
+    idxScheduleMakeRun,
+    idxScheduleEatMake,
   ];
 }

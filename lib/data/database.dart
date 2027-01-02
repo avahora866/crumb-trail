@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import 'daos/bake_dao.dart';
 import 'daos/idea_dao.dart';
+import 'daos/plan_dao.dart';
 import 'daos/recipe_dao.dart';
 import 'daos/tag_dao.dart';
 import 'daos/version_dao.dart';
@@ -25,8 +26,14 @@ part 'database.g.dart';
     IdeaTags,
     RecipeTagNames,
     RecipeTags,
+    MealPlans,
+    PlanItems,
+    PlanItemDays,
+    PlanRuns,
+    ScheduleMakes,
+    ScheduleEats,
   ],
-  daos: [RecipeDao, VersionDao, BakeDao, IdeaDao, TagDao],
+  daos: [RecipeDao, VersionDao, BakeDao, IdeaDao, TagDao, PlanDao],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e, {int Function()? clock})
@@ -34,7 +41,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Bumped with every migration; also written to SQLite's user_version, which
   /// backup import checks before replacing the database.
-  static const currentSchemaVersion = 9;
+  static const currentSchemaVersion = 11;
 
   final int Function() _clock;
 
@@ -74,12 +81,37 @@ class AppDatabase extends _$AppDatabase {
       if (from < 8) {
         await m.addColumn(recipes, recipes.rejectedParentVersionId);
       }
-      if (from < 9) {
-        await m.addColumn(recipes, recipes.sourceLink);
+      // 9 was used for both source links and meal plans, and 10 for a later
+      // form of the plans, so look at what the database has.
+      if (from < 11) {
+        if (!(await _columns('recipe')).containsKey('source_link')) {
+          await m.addColumn(recipes, recipes.sourceLink);
+        }
+        final makes = await _columns('schedule_make');
+        if (makes.isEmpty) {
+          await m.createTable(mealPlans);
+          await m.createTable(planItems);
+          await m.createTable(planItemDays);
+          await m.createTable(planRuns);
+          await m.createTable(scheduleMakes);
+          await m.createTable(scheduleEats);
+          await m.createIndex(idxScheduleMakeRun);
+          await m.createIndex(idxScheduleEatMake);
+        } else if (makes['run_id']!) {
+          // One-off meals have no run.
+          await m.alterTable(TableMigration(scheduleMakes));
+        }
       }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
+
+  /// The columns of [table] and whether each is NOT NULL; empty when there is
+  /// no such table.
+  Future<Map<String, bool>> _columns(String table) async => {
+    for (final r in await customSelect('PRAGMA table_info($table)').get())
+      r.read<String>('name'): r.read<bool>('notnull'),
+  };
 }

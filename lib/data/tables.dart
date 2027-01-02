@@ -56,7 +56,7 @@ class Recipes extends Table {
       integer().named('rejected_parent_version_id').nullable()();
 
   /// Web address the idea came from, e.g. an Instagram post; set on masters
-  /// only. Added in schema 9.
+  /// only. Added in schema 9 (see the note on 9 to 11 in `database.dart`).
   TextColumn get sourceLink => text().named('source_link').nullable()();
 }
 
@@ -262,4 +262,115 @@ class RecipeTags extends Table {
 
   @override
   Set<Column> get primaryKey => {recipeId, tagId};
+}
+
+/// A saved meal plan of 1–4 weeks. Added by schema 11, like the tables
+/// below.
+@DataClassName('MealPlanRow')
+class MealPlans extends Table {
+  @override
+  String get tableName => 'meal_plan';
+
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  IntColumn get weeks => integer()();
+  IntColumn get createdAt => integer().named('created_at')();
+}
+
+/// One recipe in a saved plan, made once for all its days or fresh each day.
+@DataClassName('PlanItemRow')
+class PlanItems extends Table {
+  @override
+  String get tableName => 'plan_item';
+
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get planId =>
+      integer().named('plan_id').references(MealPlans, #id)();
+  IntColumn get recipeId =>
+      integer().named('recipe_id').references(Recipes, #id)();
+
+  /// [Meal] name.
+  TextColumn get meal => text()();
+
+  /// Plan day (0 = first Sunday) it is made; NULL = fresh each day.
+  IntColumn get makeDay => integer().named('make_day').nullable()();
+  BoolColumn get everyWeek =>
+      boolean().named('every_week').withDefault(const Constant(false))();
+  IntColumn get servings => integer()();
+}
+
+/// The plan days an item is eaten on.
+@DataClassName('PlanItemDayRow')
+class PlanItemDays extends Table {
+  @override
+  String get tableName => 'plan_item_day';
+
+  IntColumn get itemId =>
+      integer().named('item_id').references(PlanItems, #id)();
+  IntColumn get day => integer()();
+
+  @override
+  Set<Column> get primaryKey => {itemId, day};
+}
+
+/// A plan applied to the calendar. Dates here and in the schedule are whole
+/// days since 1970-01-01.
+@DataClassName('PlanRunRow')
+class PlanRuns extends Table {
+  @override
+  String get tableName => 'plan_run';
+
+  IntColumn get id => integer().autoIncrement()();
+
+  /// NULL once the saved plan is deleted; the schedule stays.
+  IntColumn get planId =>
+      integer().named('plan_id').nullable().references(MealPlans, #id)();
+  TextColumn get name => text()();
+  IntColumn get startDay => integer().named('start_day')();
+  BoolColumn get repeats => boolean()();
+
+  /// The last day of a plan applied once, fixed when it is laid out so later
+  /// edits to the saved plan cannot move it; NULL when [repeats].
+  IntColumn get plannedEnd => integer().named('planned_end').nullable()();
+
+  /// The last day already copied onto the schedule.
+  IntColumn get laidUntil => integer().named('laid_until')();
+
+  /// The last day allowed, when another plan or Stop cut the run short.
+  IntColumn get endDay => integer().named('end_day').nullable()();
+}
+
+/// Something to make on a date.
+@DataClassName('ScheduleMakeRow')
+@TableIndex(name: 'idx_schedule_make_run', columns: {#runId})
+class ScheduleMakes extends Table {
+  @override
+  String get tableName => 'schedule_make';
+
+  IntColumn get id => integer().autoIncrement()();
+
+  /// NULL = added to the calendar by hand, not from a plan.
+  IntColumn get runId =>
+      integer().named('run_id').nullable().references(PlanRuns, #id)();
+  IntColumn get recipeId =>
+      integer().named('recipe_id').references(Recipes, #id)();
+
+  /// [Meal] name.
+  TextColumn get meal => text()();
+  IntColumn get day => integer()();
+  IntColumn get servings => integer()();
+  BoolColumn get done => boolean().withDefault(const Constant(false))();
+}
+
+/// A date the food of a make is eaten.
+@DataClassName('ScheduleEatRow')
+@TableIndex(name: 'idx_schedule_eat_make', columns: {#makeId})
+class ScheduleEats extends Table {
+  @override
+  String get tableName => 'schedule_eat';
+
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get makeId =>
+      integer().named('make_id').references(ScheduleMakes, #id)();
+  IntColumn get day => integer()();
 }
