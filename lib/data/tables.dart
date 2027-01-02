@@ -54,6 +54,10 @@ class Recipes extends Table {
   /// in schema 8.
   IntColumn get rejectedParentVersionId =>
       integer().named('rejected_parent_version_id').nullable()();
+
+  /// Web address the idea came from, e.g. an Instagram post; set on masters
+  /// only. Added in schema 9 (see the note on 9 to 11 in `database.dart`).
+  TextColumn get sourceLink => text().named('source_link').nullable()();
 }
 
 /// Named line of versions within one recipe.
@@ -260,7 +264,8 @@ class RecipeTags extends Table {
   Set<Column> get primaryKey => {recipeId, tagId};
 }
 
-/// A saved meal plan of 1–4 weeks. Added in schema 9, like the tables below.
+/// A saved meal plan of 1–4 weeks. Added by schema 11, like the tables
+/// below.
 @DataClassName('MealPlanRow')
 class MealPlans extends Table {
   @override
@@ -344,8 +349,7 @@ class ScheduleMakes extends Table {
 
   IntColumn get id => integer().autoIncrement()();
 
-  /// NULL = added to the calendar by hand, not from a plan. Nullable since
-  /// schema 10.
+  /// NULL = added to the calendar by hand, not from a plan.
   IntColumn get runId =>
       integer().named('run_id').nullable().references(PlanRuns, #id)();
   IntColumn get recipeId =>

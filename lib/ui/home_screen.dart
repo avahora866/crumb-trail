@@ -167,9 +167,18 @@ class _RecipeList extends ConsumerWidget {
         chosen is GroupFilter && !groups.any((g) => g.title == chosen.title)
         ? const AllFilter()
         : chosen;
-    final kept = searchMasters(applyFilter(groups, nodes, filter), query);
+    final onlyUntried = ref.watch(untriedOnlyProvider);
+    List<RecipeNode> narrow(List<RecipeNode> ns) =>
+        onlyUntried ? untriedOnly(ns) : ns;
+    final inFilter = applyFilter(groups, nodes, filter);
+    final kept = searchMasters(narrow(inFilter), query);
     final sectioned =
         filter is AllFilter && query.trim().isEmpty && sort == HomeSort.az;
+    final shownGroups = [
+      for (final g in groups)
+        if (narrow(g.nodes) case final shown when shown.isNotEmpty)
+          RecipeGroup(g.title, shown),
+    ];
     final favourites = favouriteNodes(nodes).length;
 
     Widget row(RecipeNode n) =>
@@ -228,6 +237,12 @@ class _RecipeList extends ConsumerWidget {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             children: [
+              _ChipBase(
+                label: 'Not tried',
+                count: untriedOnly(nodes).length,
+                selected: onlyUntried,
+                onSelected: ref.read(untriedOnlyProvider.notifier).toggle,
+              ),
               _Chip(
                 label: 'Favourites',
                 count: favourites,
@@ -273,6 +288,8 @@ class _RecipeList extends ConsumerWidget {
             child: Text(
               query.trim().isNotEmpty
                   ? 'No recipes match "${query.trim()}".'
+                  : onlyUntried && inFilter.isNotEmpty
+                  ? "You've tried everything here."
                   : filter is FavouritesFilter
                   ? 'Tap the star on a recipe or variation to add it here.'
                   : 'No recipes here.',
@@ -280,7 +297,7 @@ class _RecipeList extends ConsumerWidget {
             ),
           )
         else if (sectioned)
-          for (final g in groups) ...[
+          for (final g in shownGroups) ...[
             _SectionHeader(title: g.title, count: g.nodes.length),
             for (final n in sortMasters(g.nodes, HomeSort.az)) row(n),
           ]
@@ -291,6 +308,7 @@ class _RecipeList extends ConsumerWidget {
   }
 }
 
+/// A chip that selects one [HomeFilter].
 class _Chip extends ConsumerWidget {
   const _Chip({
     required this.label,
@@ -307,12 +325,37 @@ class _Chip extends ConsumerWidget {
   final IconData? icon;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final on = filter == selected;
+  Widget build(BuildContext context, WidgetRef ref) => _ChipBase(
+    label: label,
+    count: count,
+    icon: icon,
+    selected: filter == selected,
+    onSelected: () => ref.read(homeFilterProvider.notifier).select(filter),
+  );
+}
+
+/// A label with a count that can be on or off.
+class _ChipBase extends StatelessWidget {
+  const _ChipBase({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onSelected,
+    this.icon,
+  });
+
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onSelected;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: FilterChip(
-        selected: on,
+        selected: selected,
         showCheckmark: false,
         avatar: icon == null ? null : Icon(icon, size: 18),
         label: Row(
@@ -323,7 +366,7 @@ class _Chip extends ConsumerWidget {
             Opacity(opacity: 0.75, child: Text('$count')),
           ],
         ),
-        onSelected: (_) => ref.read(homeFilterProvider.notifier).select(filter),
+        onSelected: (_) => onSelected(),
       ),
     );
   }
@@ -434,9 +477,10 @@ String _meta(RecipeNode n, {String? lead}) => [
   ?formatNutrition(n.recipe.calories, n.recipe.protein),
 ].join(' · ');
 
-/// "Cooked 3 days ago" for the Recently cooked sort.
-String cookedLabel(int? bakedAt, DateTime now) {
-  if (bakedAt == null) return 'Not cooked yet';
+/// "Cooked 3 days ago" for the Recently cooked sort. Null if never cooked:
+/// the row has a Not tried label instead.
+String? cookedLabel(int? bakedAt, DateTime now) {
+  if (bakedAt == null) return null;
   final then = DateTime.fromMillisecondsSinceEpoch(bakedAt);
   final days = DateTime(
     now.year,
@@ -472,6 +516,36 @@ String cookedLabel(int? bakedAt, DateTime now) {
 }
 
 final _schemes = <(Color, Brightness), ColorScheme>{};
+
+/// A recipe's name, with a label after it if it was never baked.
+class _NameLine extends StatelessWidget {
+  const _NameLine({required this.node, this.style, this.maxLines});
+  final RecipeNode node;
+  final TextStyle? style;
+  final int? maxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = node.recipe;
+    return Row(
+      children: [
+        Flexible(
+          child: Text(
+            r.name + (r.archived ? ' (archived)' : ''),
+            maxLines: maxLines,
+            overflow: maxLines == null ? null : TextOverflow.ellipsis,
+            style: style,
+          ),
+        ),
+        if (!node.tried)
+          const Padding(
+            padding: EdgeInsets.only(left: 8),
+            child: Badge2('Not tried', highlight: true),
+          ),
+      ],
+    );
+  }
+}
 
 /// A top-level row: a master, or a starred variation in Favourites. A pill
 /// on the right counts its variations (red dot if any is Behind) and opens
@@ -530,10 +604,9 @@ class _MasterRow extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          r.name + (r.archived ? ' (archived)' : ''),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        _NameLine(
+                          node: node,
+                          maxLines: 2,
                           style: theme.textTheme.bodyLarge,
                         ),
                         if (!node.isMaster)
@@ -799,8 +872,8 @@ class _SheetVariationRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      r.name + (r.archived ? ' (archived)' : ''),
+                    _NameLine(
+                      node: node,
                       style: divider
                           ? theme.textTheme.bodyLarge
                           : theme.textTheme.bodyMedium,

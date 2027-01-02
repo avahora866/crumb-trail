@@ -133,4 +133,4 @@ or without a plan running. It never changes a saved plan, does not repeat, and i
 left alone by stopping, switching and updating plans; skipping it removes it. It is
 labelled "One-off" on both its make and meals (planned ones are unmarked) and otherwise behaves like a planned meal, notification included.
 If the plan already has that meal, both show. Stored as a make with no run
-(`run_id` NULL, schema 10).
+(`run_id` NULL). Merged with main as schema 11.

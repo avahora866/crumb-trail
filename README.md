@@ -25,7 +25,9 @@ on the phone: there is no account and no server.
   matching variations listed under it. Star a recipe or a variation (on its row or its page) to add
   it to **Favourites**; the Favourites chip at the top shows only those, with each
   starred variation as a row of its own ("Variation of Brownie: …"). Other chips show
-  one category or tag. **View** groups the list by category or tag and sorts it A–Z,
+  one category or tag. A recipe with no logged bake (of it or any variation) has a
+  **Not tried** label; the **Not tried** chip shows only those and combines with the
+  other chips and search. **View** groups the list by category or tag and sorts it A–Z,
   by recently cooked (latest bake of the recipe or any variation) or by top rating;
   the choice is remembered.
 - **Recipe page.** Category and tags, name, description, then chips for the branch
@@ -86,6 +88,10 @@ on the phone: there is no account and no server.
   one serving: recipe menu → **Edit calories & protein**. They show on the home row,
   at the top of the recipe page, and on the first page of cooking mode. Leave a field empty to
   clear it. Variations have their own values.
+- **Source link.** A main recipe can keep a link to where the idea came from, such as
+  an Instagram post: recipe menu → **Edit source link** (leave it empty to clear it).
+  It shows under the description; tap it to open it. A recipe started from a meal idea
+  gets the idea's link. Variations don't show it.
 - **Categories and tags.** Each recipe family has one category (Breakfast,
   Lunch/Dinner, Meal prep breakfast, Meal prep lunch, Dessert, Snack, Beverage) and any
   number of tags you choose (Coffee, Pasta, Rice…): recipe menu → **Category & tags**.
@@ -100,7 +106,8 @@ on the phone: there is no account and no server.
   to open it in the browser), optional notes (where you saw it, what to change) and tags. **Meal**, **Dessert**, **Meal prep breakfast** and **Meal prep lunch** are always
   offered, and you can add your own; a tag typed in another case joins the existing one.
   Tap a tag at the top to filter the list. **Start recipe** opens the editor with the
-  idea's name, and the idea leaves the list once that recipe is saved. Ideas are
+  idea's name; once that recipe is saved it keeps the idea's link and the idea leaves
+  the list. Ideas are
   included in backups.
 - **Meal plan.** The calendar on the home screen opens it. A **plan** is 1 to 4 weeks
   (Sunday to Saturday) of recipes, each with the days you eat it and when you make it:
@@ -119,7 +126,10 @@ on the phone: there is no account and no server.
   for notification permission the first time a plan is applied. The app hands the phone
   the days already on the schedule, so with a repeating plan open the app at least every
   four weeks to keep them coming.
-- **Paste a recipe.** Paste or share text from another app to create a recipe, or paste a
+- **Share to meal ideas.** Share a post from Instagram, TikTok or any other app and pick
+  Crumb Trail: a new meal idea opens with the link filled in, and you give it a name.
+  Any other shared text goes in the notes. The app doesn't open the link or read the post.
+- **Paste a recipe.** Paste text from another app to create a recipe, or paste a
   new version of an existing one (see below).
 - **Units.** Amounts are stored in grams, millilitres, pieces, teaspoons, tablespoons or
   pinches. Settings can show grams and millilitres as oz and fl oz.
@@ -135,7 +145,7 @@ SQLite through Drift, navigation uses go_router. Backups use `archive`, `file_pi
 
 | Layer  | Where | What |
 |--------|-------|------|
-| Domain | `lib/domain/` | Pure Dart, no Flutter: `models.dart`, `resolver.dart` (`ChainBuilder`, `Resolver`), `version_diff.dart`, `recipe_parser.dart`, `step_timers.dart`, `import_builder.dart`, `step_text.dart`, `meal_plan.dart` (lays a plan onto dates) |
+| Domain | `lib/domain/` | Pure Dart, no Flutter: `models.dart`, `resolver.dart` (`ChainBuilder`, `Resolver`), `version_diff.dart`, `recipe_parser.dart`, `step_timers.dart`, `import_builder.dart`, `step_text.dart`, `shared_idea.dart`, `meal_plan.dart` (lays a plan onto dates) |
 | Data   | `lib/data/` | Drift tables (the eight tables of the design, plus `idea`, `idea_tag`, `recipe_tag_name`, `recipe_tag`, and six for meal plans: `meal_plan`, `plan_item`, `plan_item_day`, `plan_run`, `schedule_make`, `schedule_eat`), DAOs (`RecipeDao`, `VersionDao`, `BakeDao`, `IdeaDao`, `TagDao`, `PlanDao`) and `recipe_import.dart`, which saves a pasted recipe |
 | State  | `lib/state/` | Riverpod providers. Each write bumps `dbRevisionProvider`, so read providers refetch. App settings are in `settings.dart`. |
 | UI     | `lib/ui/` | Recipe list (search, favourites), detail, editor, branches & history, compare, bake log, accept update, paste, meal ideas, meal plan, settings |
@@ -226,7 +236,7 @@ by the Play Store.
 
 ## Pasting a recipe
 
-Home → **Paste recipe** (or share text to the app, or a recipe's menu → **Paste new
+Home → **Paste recipe** (or a recipe's menu → **Paste new
 version…**). `RecipeParser` (`lib/domain/recipe_parser.dart`) reads it offline:
 
 - **Layout:** first line is the name, the next paragraph the description; `INGREDIENTS`,

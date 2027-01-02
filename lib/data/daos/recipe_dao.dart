@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../domain/models.dart';
 import '../database.dart';
+import '../link.dart';
 
 part 'recipe_dao.g.dart';
 
@@ -14,7 +15,8 @@ class RecipeNode {
   final String? behindLabel;
   final List<RecipeNode> children;
 
-  /// Time (ms) of the latest bake of this recipe or any recipe below it.
+  /// Time (ms) of the latest bake of this recipe or any recipe below it,
+  /// archived ones included.
   final int? lastBakedAt;
 
   /// The family's tags (set on the master), A–Z. Empty on variations.
@@ -48,6 +50,9 @@ class RecipeNode {
 
   /// Starred, on a master or a variation.
   bool get favourite => recipe.favourite;
+
+  /// Baked at least once, itself or through a variation below it.
+  bool get tried => lastBakedAt != null;
 
   /// This node and every node below it, depth first.
   Iterable<RecipeNode> get selfAndBelow sync* {
@@ -126,6 +131,7 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
     String? description,
     int? calories,
     double? protein,
+    String? sourceLink,
     String? message,
     List<VersionLine> lines = const [],
     List<VersionStep> steps = const [],
@@ -135,6 +141,7 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
     description: description,
     calories: calories,
     protein: protein,
+    sourceLink: sourceLink,
     message: message,
     lines: lines,
     steps: steps,
@@ -160,6 +167,7 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
     String? description,
     int? calories,
     double? protein,
+    String? sourceLink,
     String? message,
   }) => transaction(() async {
     final trimmed = name.trim();
@@ -180,6 +188,7 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
         description: Value(_blankToNull(description)),
         calories: Value(calories),
         protein: Value(protein),
+        sourceLink: Value(cleanLink(sourceLink)),
         createdAt: now,
       ),
     );
@@ -239,6 +248,17 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
     }
     return (update(recipes)..where((r) => r.id.equals(id))).write(
       RecipesCompanion(calories: Value(calories), protein: Value(protein)),
+    );
+  }
+
+  /// Sets where a master's idea came from; blank clears it. Variations have
+  /// no link of their own.
+  Future<void> setSourceLink(int id, String? link) async {
+    if ((await recipe(id)).parentRecipeId != null) {
+      throw StateError('Only a main recipe has a source link');
+    }
+    await (update(recipes)..where((r) => r.id.equals(id))).write(
+      RecipesCompanion(sourceLink: Value(cleanLink(link))),
     );
   }
 
@@ -339,9 +359,12 @@ class _TreeBuilder {
   _TreeBuilder._(this.dao);
   final RecipeDao dao;
   final byParent = <int?, List<RecipeRow>>{};
+
+  /// Latest bake of each recipe or any recipe below it. Counts archived
+  /// variations, which [byParent] may leave out.
+  final familyLastBakes = <int, int>{};
   final byId = <int, RecipeRow>{};
   late final Map<int, int> lastRatings;
-  late final Map<int, int> lastBakes;
   late final Map<int, List<String>> tagNames;
   late final Map<int, IngredientRow> ingredients;
 
@@ -352,13 +375,19 @@ class _TreeBuilder {
     final b = _TreeBuilder._(dao);
     final db = dao.attachedDatabase;
     b.lastRatings = await db.bakeDao.lastRatingByRecipe();
-    b.lastBakes = await db.bakeDao.lastBakedAtByRecipe();
+    final lastBakes = await db.bakeDao.lastBakedAtByRecipe();
     b.tagNames = await db.tagDao.tagNamesByRecipe();
     b.ingredients = await db.versionDao.ingredientMap();
     for (final r in await dao.allRecipes()) {
       b.byId[r.id] = r;
       if (r.archived && !includeArchived) continue;
       b.byParent.putIfAbsent(r.parentRecipeId, () => []).add(r);
+    }
+    for (final MapEntry(key: id, value: bakedAt) in lastBakes.entries) {
+      for (var r = b.byId[id]; r != null; r = b.byId[r.parentRecipeId]) {
+        final t = b.familyLastBakes[r.id];
+        if (t == null || bakedAt > t) b.familyLastBakes[r.id] = bakedAt;
+      }
     }
     return b;
   }
@@ -376,13 +405,6 @@ class _TreeBuilder {
       for (final c in byParent[r.id] ?? const <RecipeRow>[])
         await build(c, depth + 1, r.name, category),
     ];
-    int? lastBakedAt = lastBakes[r.id];
-    for (final c in children) {
-      final t = c.lastBakedAt;
-      if (t != null && (lastBakedAt == null || t > lastBakedAt)) {
-        lastBakedAt = t;
-      }
-    }
     return RecipeNode(
       recipe: r,
       depth: depth,
@@ -391,7 +413,7 @@ class _TreeBuilder {
       behindLabel: behind?.label,
       tags: tagNames[r.id] ?? const [],
       children: children,
-      lastBakedAt: lastBakedAt,
+      lastBakedAt: familyLastBakes[r.id],
       parentName: parentName,
       familyCategory: category,
       own: r.parentRecipeId == null || head == null

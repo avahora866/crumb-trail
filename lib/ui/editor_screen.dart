@@ -1047,12 +1047,13 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     final id = await guarded(context, () async {
       if (widget.recipeId == null) {
         return _db.transaction(() async {
+          final idea = widget.fromIdeaId;
           final id = await _db.recipeDao.createMaster(
             name: widget.newName ?? 'New recipe',
+            sourceLink: idea == null ? null : await _db.ideaDao.linkOf(idea),
             lines: draft.lines,
             steps: draft.steps,
           );
-          final idea = widget.fromIdeaId;
           if (idea != null) await _db.ideaDao.deleteIdea(idea);
           return id;
         });

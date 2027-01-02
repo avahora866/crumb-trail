@@ -115,6 +115,8 @@ void main() {
       }
 
       await settle();
+      await tester.drag(find.byType(FilterChip).first, const Offset(-600, 0));
+      await settle();
       expect(find.text('Uncategorised'), findsNWidgets(2)); // chip, header
 
       // Labels set from the variation are stored on the master.
@@ -171,6 +173,8 @@ void main() {
       await settle();
       await tester.tap(find.text('Group by tag'));
       await settle();
+      await tester.drag(find.byType(FilterChip).first, const Offset(-600, 0));
+      await settle();
       expect(find.text('Chocolate'), findsNWidgets(2)); // chip, header
       expect(find.text('Untagged'), findsWidgets); // chip may be off-screen
       final saved = await tester.runAsync(() => SettingsStore(docs).load());
@@ -192,6 +196,8 @@ void main() {
       await tester.pageBack();
       await settle();
       await tester.pageBack();
+      await settle();
+      await tester.drag(find.byType(FilterChip).first, const Offset(-600, 0));
       await settle();
       expect(find.text('Choc'), findsNWidgets(2));
       expect(find.text('Chocolate'), findsNothing);

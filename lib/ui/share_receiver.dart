@@ -1,7 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
-/// Opens the paste screen with text shared from another app (Android only;
+import '../domain/shared_idea.dart';
+
+/// Opens a new meal idea with the link shared from another app (Android only;
 /// the channel is silent elsewhere).
 class ShareReceiver {
   ShareReceiver(this.router);
@@ -23,5 +25,6 @@ class ShareReceiver {
     }
   }
 
-  void _open(String text) => router.push('/import', extra: text);
+  void _open(String text) =>
+      router.push('/ideas/new', extra: SharedIdea.parse(text));
 }

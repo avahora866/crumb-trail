@@ -101,8 +101,10 @@ void main() {
     await settle();
     expect(find.text('Paste a recipe'), findsOneWidget);
 
-    // Shared from another app: the review opens straight away.
-    router.push('/import', extra: oats);
+    router.push('/import');
+    await settle();
+    await tester.enterText(find.byKey(const Key('pasteBox')), oats);
+    await tester.tap(find.text('Read recipe'));
     await settle();
     expect(find.text('Review'), findsOneWidget);
     expect(find.text('oat base'), findsOneWidget);
