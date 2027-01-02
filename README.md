@@ -102,7 +102,10 @@ on the phone: there is no account and no server.
   Tap a tag at the top to filter the list. **Start recipe** opens the editor with the
   idea's name, and the idea leaves the list once that recipe is saved. Ideas are
   included in backups.
-- **Paste a recipe.** Paste or share text from another app to create a recipe, or paste a
+- **Share to meal ideas.** Share a post from Instagram, TikTok or any other app and pick
+  Crumb Trail: a new meal idea opens with the link filled in, and you give it a name.
+  Any other shared text goes in the notes. The app doesn't open the link or read the post.
+- **Paste a recipe.** Paste text from another app to create a recipe, or paste a
   new version of an existing one (see below).
 - **Units.** Amounts are stored in grams, millilitres, pieces, teaspoons, tablespoons or
   pinches. Settings can show grams and millilitres as oz and fl oz.
@@ -118,7 +121,7 @@ SQLite through Drift, navigation uses go_router. Backups use `archive`, `file_pi
 
 | Layer  | Where | What |
 |--------|-------|------|
-| Domain | `lib/domain/` | Pure Dart, no Flutter: `models.dart`, `resolver.dart` (`ChainBuilder`, `Resolver`), `version_diff.dart`, `recipe_parser.dart`, `step_timers.dart`, `import_builder.dart`, `step_text.dart` |
+| Domain | `lib/domain/` | Pure Dart, no Flutter: `models.dart`, `resolver.dart` (`ChainBuilder`, `Resolver`), `version_diff.dart`, `recipe_parser.dart`, `step_timers.dart`, `import_builder.dart`, `step_text.dart`, `shared_idea.dart` |
 | Data   | `lib/data/` | Drift tables (the eight tables of the design, plus `idea`, `idea_tag`, `recipe_tag_name` and `recipe_tag`), DAOs (`RecipeDao`, `VersionDao`, `BakeDao`, `IdeaDao`, `TagDao`) and `recipe_import.dart`, which saves a pasted recipe |
 | State  | `lib/state/` | Riverpod providers. Each write bumps `dbRevisionProvider`, so read providers refetch. App settings are in `settings.dart`. |
 | UI     | `lib/ui/` | Recipe list (search, favourites), detail, editor, branches & history, compare, bake log, accept update, paste, meal ideas, settings |
@@ -209,7 +212,7 @@ by the Play Store.
 
 ## Pasting a recipe
 
-Home → **Paste recipe** (or share text to the app, or a recipe's menu → **Paste new
+Home → **Paste recipe** (or a recipe's menu → **Paste new
 version…**). `RecipeParser` (`lib/domain/recipe_parser.dart`) reads it offline:
 
 - **Layout:** first line is the name, the next paragraph the description; `INGREDIENTS`,

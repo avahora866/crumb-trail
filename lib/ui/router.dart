@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 
+import '../domain/shared_idea.dart';
 import 'accept_update_screen.dart';
 import 'bake_screens.dart';
 import 'compare_screen.dart';
@@ -23,11 +24,7 @@ GoRouter buildRouter() => GoRouter(
       path: '/import',
       builder: (c, s) {
         int? q(String k) => int.tryParse(s.uri.queryParameters[k] ?? '');
-        return ImportScreen(
-          recipeId: q('into'),
-          branchId: q('branch'),
-          initialText: s.extra as String?,
-        );
+        return ImportScreen(recipeId: q('into'), branchId: q('branch'));
       },
     ),
     GoRoute(
@@ -48,7 +45,10 @@ GoRouter buildRouter() => GoRouter(
       path: '/ideas',
       builder: (c, s) => const IdeasScreen(),
       routes: [
-        GoRoute(path: 'new', builder: (c, s) => const IdeaEditScreen()),
+        GoRoute(
+          path: 'new',
+          builder: (c, s) => IdeaEditScreen(shared: s.extra as SharedIdea?),
+        ),
         GoRoute(
           path: ':id',
           builder: (c, s) => IdeaEditScreen(ideaId: _id(s)),

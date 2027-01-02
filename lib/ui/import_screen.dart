@@ -16,15 +16,9 @@ import 'widgets.dart';
 /// Paste a recipe as text, review what was understood, then save it as a new
 /// master or as a new version of [recipeId] on [branchId].
 class ImportScreen extends ConsumerStatefulWidget {
-  const ImportScreen({
-    super.key,
-    this.recipeId,
-    this.branchId,
-    this.initialText,
-  });
+  const ImportScreen({super.key, this.recipeId, this.branchId});
   final int? recipeId;
   final int? branchId;
-  final String? initialText;
 
   @override
   ConsumerState<ImportScreen> createState() => _ImportScreenState();
@@ -47,12 +41,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.initialText != null) {
-      _paste.text = widget.initialText!;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _read());
-    } else {
-      _prefillFromClipboard();
-    }
+    _prefillFromClipboard();
   }
 
   Future<void> _prefillFromClipboard() async {
