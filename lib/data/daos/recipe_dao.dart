@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../domain/models.dart';
 import '../database.dart';
+import '../link.dart';
 
 part 'recipe_dao.g.dart';
 
@@ -126,6 +127,7 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
     String? description,
     int? calories,
     double? protein,
+    String? sourceLink,
     String? message,
     List<VersionLine> lines = const [],
     List<VersionStep> steps = const [],
@@ -135,6 +137,7 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
     description: description,
     calories: calories,
     protein: protein,
+    sourceLink: sourceLink,
     message: message,
     lines: lines,
     steps: steps,
@@ -160,6 +163,7 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
     String? description,
     int? calories,
     double? protein,
+    String? sourceLink,
     String? message,
   }) => transaction(() async {
     final trimmed = name.trim();
@@ -180,6 +184,7 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
         description: Value(_blankToNull(description)),
         calories: Value(calories),
         protein: Value(protein),
+        sourceLink: Value(cleanLink(sourceLink)),
         createdAt: now,
       ),
     );
@@ -239,6 +244,17 @@ class RecipeDao extends DatabaseAccessor<AppDatabase> with _$RecipeDaoMixin {
     }
     return (update(recipes)..where((r) => r.id.equals(id))).write(
       RecipesCompanion(calories: Value(calories), protein: Value(protein)),
+    );
+  }
+
+  /// Sets where a master's idea came from; blank clears it. Variations have
+  /// no link of their own.
+  Future<void> setSourceLink(int id, String? link) async {
+    if ((await recipe(id)).parentRecipeId != null) {
+      throw StateError('Only a main recipe has a source link');
+    }
+    await (update(recipes)..where((r) => r.id.equals(id))).write(
+      RecipesCompanion(sourceLink: Value(cleanLink(link))),
     );
   }
 

@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../data/daos/idea_dao.dart';
 import '../data/database.dart';
@@ -113,7 +112,7 @@ class _IdeaCard extends ConsumerWidget {
                     ],
                     if (link != null) ...[
                       const SizedBox(height: 4),
-                      IdeaLink(link),
+                      WebLink(link),
                     ],
                     if (idea.tags.isNotEmpty) ...[
                       const SizedBox(height: 8),
@@ -157,58 +156,8 @@ class _IdeaCard extends ConsumerWidget {
   }
 }
 
-/// An idea's web address: tap to open it in the browser.
-class IdeaLink extends StatelessWidget {
-  const IdeaLink(this.link, {super.key});
-  final String link;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = theme.colorScheme.primary;
-    final uri = Uri.tryParse(link);
-    return InkWell(
-      onTap: () => _open(context, uri),
-      borderRadius: BorderRadius.circular(4),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: [
-            Icon(Icons.link, size: 18, color: color),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                uri?.host.isNotEmpty == true
-                    ? uri!.host.replaceFirst(RegExp(r'^www\.'), '')
-                    : link,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: color,
-                  decoration: TextDecoration.underline,
-                  decorationColor: color,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  static Future<void> _open(BuildContext context, Uri? uri) async {
-    final ok =
-        uri != null &&
-        await launchUrl(
-          uri,
-          mode: LaunchMode.externalApplication,
-        ).catchError((_) => false);
-    if (!ok && context.mounted) showMessage(context, "Couldn't open the link");
-  }
-}
-
 /// Opens the editor for a new recipe named after [idea]. The idea is
-/// removed from the list once the recipe is saved.
+/// removed from the list once the recipe is saved, which keeps its link.
 void startRecipeFromIdea(BuildContext context, IdeaRow idea) => context.push(
   Uri(
     path: '/new',
