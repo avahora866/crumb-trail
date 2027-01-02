@@ -249,7 +249,24 @@ void main() {
     final saved = await tester.runAsync(() => SettingsStore(docs).load());
     expect(saved!.homeSort, HomeSort.recent);
 
-    Finder chip(String t) => find.widgetWithText(FilterChip, t);
+    /// Scrolls the chip row from its start to the chip, then taps it.
+    Future<void> tapChip(String t) async {
+      final row = find
+          .ancestor(
+            of: find.byType(FilterChip),
+            matching: find.byType(ListView),
+          )
+          .first;
+      await tester.drag(row, const Offset(2000, 0));
+      await settle();
+      final chip = find.widgetWithText(FilterChip, t);
+      await tester.dragUntilVisible(chip, row, const Offset(-60, 0));
+      await tester.ensureVisible(chip);
+      await settle();
+      await tester.tap(chip);
+      await settle();
+    }
+
     Future<void> bake(int recipe) async {
       await tester.runAsync(() async {
         final head = await db.versionDao.mainHead(recipe);
@@ -264,21 +281,11 @@ void main() {
     expect(find.textContaining('Cooked today'), findsOneWidget);
 
     // The toggle combines with the other chips.
-    await tester.drag(chip('All'), const Offset(400, 0));
-    await settle();
-    await tester.tap(chip('Not tried'));
-    await settle();
+    await tapChip('Not tried');
     expect(find.text('2 recipes'), findsOneWidget);
     expect(find.text('Latte'), findsNothing);
     await _shot(tester, 'home-3-not-tried');
-    await tester.dragUntilVisible(
-      chip('Dessert'),
-      chip('All'),
-      const Offset(-120, 0),
-    );
-    await settle();
-    await tester.tap(chip('Dessert'));
-    await settle();
+    await tapChip('Dessert');
     expect(find.text('1 recipe'), findsOneWidget);
     expect(find.text('Brownie'), findsOneWidget);
     expect(find.text('Toast'), findsNothing);
@@ -289,14 +296,7 @@ void main() {
     expect(find.text("You've tried everything here."), findsOneWidget);
 
     // Sections (A–Z) hold only untried recipes too.
-    await tester.dragUntilVisible(
-      chip('Not tried'),
-      chip('Dessert'),
-      const Offset(120, 0),
-    );
-    await settle();
-    await tester.tap(chip('All'));
-    await settle();
+    await tapChip('All');
     await tester.tap(find.byTooltip('View'));
     await settle();
     await tester.tap(find.text('Sort A–Z'));
@@ -307,8 +307,7 @@ void main() {
     expect(find.text('Latte'), findsNothing);
 
     // Off again: everything is back; the sheet labels the untried variation.
-    await tester.tap(chip('Not tried'));
-    await settle();
+    await tapChip('Not tried');
     expect(find.text('3 recipes'), findsOneWidget);
     await _shot(tester, 'home-4-mixed');
     await tester.tap(find.byTooltip('2 variations'));
