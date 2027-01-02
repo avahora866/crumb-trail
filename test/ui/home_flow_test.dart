@@ -7,6 +7,7 @@ import 'package:crumb_trail/main.dart';
 import 'package:crumb_trail/state/providers.dart';
 import 'package:crumb_trail/state/settings.dart';
 import 'package:crumb_trail/ui/router.dart';
+import 'package:crumb_trail/ui/widgets.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
@@ -57,6 +58,9 @@ Future<void> _shot(WidgetTester tester, String name) async {
 
 final _shotKey = GlobalKey();
 
+/// [text] as a label on a row, not on a chip.
+Finder _label(String text) => find.widgetWithText(Badge2, text);
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
@@ -79,12 +83,13 @@ void main() {
       }),
     );
     late int latte;
+    late int mint;
     await tester.runAsync(() async {
       await SettingsStore(
         docs!,
       ).save(AppSettings(lastExportAt: DateTime.now()));
       final brownie = await db.recipeDao.createMaster(name: 'Brownie');
-      final mint = await db.recipeDao.createVariation(
+      mint = await db.recipeDao.createVariation(
         parentRecipeId: brownie,
         name: 'Mint brownie',
       );
@@ -239,8 +244,77 @@ void main() {
     await tester.tap(find.text('Recently cooked'));
     await settle();
     expect(find.text('Dessert'), findsOneWidget); // the chip; no header
-    expect(find.textContaining('Not cooked yet'), findsNWidgets(3));
+    expect(find.textContaining('Not cooked'), findsNothing);
+    expect(_label('Not tried'), findsNWidgets(3));
     final saved = await tester.runAsync(() => SettingsStore(docs).load());
     expect(saved!.homeSort, HomeSort.recent);
+
+    Finder chip(String t) => find.widgetWithText(FilterChip, t);
+    Future<void> bake(int recipe) async {
+      await tester.runAsync(() async {
+        final head = await db.versionDao.mainHead(recipe);
+        await db.bakeDao.logBake(leafVersionId: head!.id);
+      });
+      await settle();
+    }
+
+    // Cooking a recipe takes its label off.
+    await bake(latte);
+    expect(_label('Not tried'), findsNWidgets(2));
+    expect(find.textContaining('Cooked today'), findsOneWidget);
+
+    // The toggle combines with the other chips.
+    await tester.drag(chip('All'), const Offset(400, 0));
+    await settle();
+    await tester.tap(chip('Not tried'));
+    await settle();
+    expect(find.text('2 recipes'), findsOneWidget);
+    expect(find.text('Latte'), findsNothing);
+    await _shot(tester, 'home-3-not-tried');
+    await tester.dragUntilVisible(
+      chip('Dessert'),
+      chip('All'),
+      const Offset(-120, 0),
+    );
+    await settle();
+    await tester.tap(chip('Dessert'));
+    await settle();
+    expect(find.text('1 recipe'), findsOneWidget);
+    expect(find.text('Brownie'), findsOneWidget);
+    expect(find.text('Toast'), findsNothing);
+
+    // Cooking a variation tries its master; the last one leaves a message.
+    await bake(mint);
+    expect(find.text('Brownie'), findsNothing);
+    expect(find.text("You've tried everything here."), findsOneWidget);
+
+    // Sections (A–Z) hold only untried recipes too.
+    await tester.dragUntilVisible(
+      chip('Not tried'),
+      chip('Dessert'),
+      const Offset(120, 0),
+    );
+    await settle();
+    await tester.tap(chip('All'));
+    await settle();
+    await tester.tap(find.byTooltip('View'));
+    await settle();
+    await tester.tap(find.text('Sort A–Z'));
+    await settle();
+    expect(find.text('1 recipe'), findsOneWidget);
+    expect(find.text('Toast'), findsOneWidget);
+    expect(find.text('Brownie'), findsNothing);
+    expect(find.text('Latte'), findsNothing);
+
+    // Off again: everything is back; the sheet labels the untried variation.
+    await tester.tap(chip('Not tried'));
+    await settle();
+    expect(find.text('3 recipes'), findsOneWidget);
+    await _shot(tester, 'home-4-mixed');
+    await tester.tap(find.byTooltip('2 variations'));
+    await settle();
+    // Toast behind the sheet, and Mint choc chip in it.
+    expect(_label('Not tried'), findsNWidgets(2));
+    await _shot(tester, 'home-5-sheet');
   });
 }

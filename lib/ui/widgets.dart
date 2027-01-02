@@ -505,15 +505,26 @@ class RatingChip extends StatelessWidget {
 }
 
 class Badge2 extends StatelessWidget {
-  const Badge2(this.text, {super.key, this.warning = false});
+  const Badge2(
+    this.text, {
+    super.key,
+    this.warning = false,
+    this.highlight = false,
+  });
   final String text;
   final bool warning;
+
+  /// Stands out without reading as a problem.
+  final bool highlight;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final bg = warning ? scheme.errorContainer : scheme.surfaceContainerHighest;
-    final fg = warning ? scheme.onErrorContainer : scheme.onSurfaceVariant;
+    final (bg, fg) = warning
+        ? (scheme.errorContainer, scheme.onErrorContainer)
+        : highlight
+        ? (scheme.tertiaryContainer, scheme.onTertiaryContainer)
+        : (scheme.surfaceContainerHighest, scheme.onSurfaceVariant);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(

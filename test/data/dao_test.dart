@@ -496,6 +496,32 @@ void main() {
     expect(tree.firstWhere((n) => n.recipe.id == other).lastBakedAt, isNull);
   });
 
+  test('a bake of an archived variation still counts as tried', () async {
+    final b = await brownie();
+    final v = await db.recipeDao.createVariation(
+      parentRecipeId: b,
+      name: 'Child',
+    );
+    final g = await db.recipeDao.createVariation(
+      parentRecipeId: v,
+      name: 'Grandchild',
+    );
+    expect((await db.recipeDao.tree()).single.tried, isFalse);
+    final bake = await db.bakeDao.logBake(
+      leafVersionId: (await db.versionDao.mainHead(g))!.id,
+      bakedAt: 200,
+    );
+    await db.recipeDao.setArchived(g, true);
+    await db.recipeDao.setArchived(v, true);
+    final master = (await db.recipeDao.tree()).single;
+    expect(master.children, isEmpty);
+    expect(master.tried, isTrue);
+    expect(master.lastBakedAt, 200);
+
+    await db.bakeDao.deleteBake(bake);
+    expect((await db.recipeDao.tree()).single.tried, isFalse);
+  });
+
   test(
     'rejecting a parent update clears Behind until the parent moves',
     () async {
