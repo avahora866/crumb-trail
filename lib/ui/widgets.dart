@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/database.dart';
+import '../domain/meal_plan.dart';
 import '../domain/models.dart';
 import '../domain/recipe_parser.dart' show storedUnits;
 import '../state/providers.dart';
@@ -184,6 +185,27 @@ Future<String?> promptTextNumber(
       },
     ),
   );
+}
+
+/// Asks for a day from [first] to [last].
+Future<int?> pickDay(
+  BuildContext context, {
+  required int initial,
+  required int first,
+  required int last,
+}) async {
+  DateTime local(int day) {
+    final d = dateOf(day);
+    return DateTime(d.year, d.month, d.day);
+  }
+
+  final picked = await showDatePicker(
+    context: context,
+    initialDate: local(initial),
+    firstDate: local(first),
+    lastDate: local(last),
+  );
+  return picked == null ? null : dayOf(picked);
 }
 
 /// Calories and protein of one serving; either may be null (not set).

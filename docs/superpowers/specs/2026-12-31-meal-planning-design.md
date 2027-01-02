@@ -126,3 +126,11 @@ for weeks not laid out yet.
 ## Left to the builder
 Table layout, file split, exact wording and spacing, following the existing
 Drift, Riverpod and go_router patterns. README gets a Meal plan section.
+
+## Addition, 2027-01-02: one-off meals (approved)
+**Add meal** on the Schedule puts a recipe on real dates, fresh or made ahead, with
+or without a plan running. It never changes a saved plan, does not repeat, and is
+left alone by stopping, switching and updating plans; skipping it removes it. It is
+labelled "One-off" on both its make and meals (planned ones are unmarked) and otherwise behaves like a planned meal, notification included.
+If the plan already has that meal, both show. Stored as a make with no run
+(`run_id` NULL, schema 10).

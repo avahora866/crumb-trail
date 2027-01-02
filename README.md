@@ -108,6 +108,8 @@ on the phone: there is no account and no server.
   **Apply** copies a plan onto the calendar from a week you pick, once or repeating until
   you stop it. One plan runs at a time, and one more can be lined up to follow it. The
   **Schedule** lists what to make and what to eat each day; tick a make when it's done.
+  **Add meal** on the Schedule puts a recipe on any dates, with or without a plan running;
+  these are labelled **One-off** and stay until you skip them, whatever happens to the plan.
   Moving, swapping or skipping something there never changes the saved plan. Saving a
   change to the running plan asks whether to update the days ahead too. A recipe in a
   plan or on the schedule can be archived but not deleted. Plans are included in backups.

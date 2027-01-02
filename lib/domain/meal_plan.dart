@@ -94,18 +94,22 @@ class MealPlan {
 
 const makeTooLate = 'Make it on or before the first day you eat it';
 
-/// Why [i] cannot be in a plan of [weeks] weeks, or null if it can.
-String? planItemProblem(PlanItem i, int weeks) {
+/// Why [i] cannot be used whatever its days count from, or null if it can.
+String? mealProblem(PlanItem i) {
   if (i.days.isEmpty) return 'Pick at least one day to eat it';
-  final limit = i.everyWeek ? 7 : weeks * 7;
-  bool outside(int d) => d < 0 || d >= limit;
   final make = i.makeDay;
-  if (i.days.any(outside) || (make != null && outside(make))) {
-    return 'Pick days inside the plan';
-  }
   if (make != null && make > i.days.reduce(min)) return makeTooLate;
   if (i.servings < 1) return 'Servings must be at least 1';
   return null;
+}
+
+/// Why [i] cannot be in a plan of [weeks] weeks, or null if it can.
+String? planItemProblem(PlanItem i, int weeks) {
+  final limit = i.everyWeek ? 7 : weeks * 7;
+  if ([...i.days, ?i.makeDay].any((d) => d < 0 || d >= limit)) {
+    return 'Pick days inside the plan';
+  }
+  return mealProblem(i);
 }
 
 /// [p] with [weeks] weeks: days past the end go, and items left with none. A

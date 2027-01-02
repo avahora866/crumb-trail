@@ -6229,9 +6229,9 @@ class $ScheduleMakesTable extends ScheduleMakes
   late final GeneratedColumn<int> runId = GeneratedColumn<int>(
     'run_id',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.int,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
       'REFERENCES plan_run (id)',
     ),
@@ -6322,8 +6322,6 @@ class $ScheduleMakesTable extends ScheduleMakes
         _runIdMeta,
         runId.isAcceptableOrUnknown(data['run_id']!, _runIdMeta),
       );
-    } else if (isInserting) {
-      context.missing(_runIdMeta);
     }
     if (data.containsKey('recipe_id')) {
       context.handle(
@@ -6379,7 +6377,7 @@ class $ScheduleMakesTable extends ScheduleMakes
       runId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}run_id'],
-      )!,
+      ),
       recipeId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}recipe_id'],
@@ -6411,7 +6409,10 @@ class $ScheduleMakesTable extends ScheduleMakes
 
 class ScheduleMakeRow extends DataClass implements Insertable<ScheduleMakeRow> {
   final int id;
-  final int runId;
+
+  /// NULL = added to the calendar by hand, not from a plan. Nullable since
+  /// schema 10.
+  final int? runId;
   final int recipeId;
 
   /// [Meal] name.
@@ -6421,7 +6422,7 @@ class ScheduleMakeRow extends DataClass implements Insertable<ScheduleMakeRow> {
   final bool done;
   const ScheduleMakeRow({
     required this.id,
-    required this.runId,
+    this.runId,
     required this.recipeId,
     required this.meal,
     required this.day,
@@ -6432,7 +6433,9 @@ class ScheduleMakeRow extends DataClass implements Insertable<ScheduleMakeRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
-    map['run_id'] = Variable<int>(runId);
+    if (!nullToAbsent || runId != null) {
+      map['run_id'] = Variable<int>(runId);
+    }
     map['recipe_id'] = Variable<int>(recipeId);
     map['meal'] = Variable<String>(meal);
     map['day'] = Variable<int>(day);
@@ -6444,7 +6447,9 @@ class ScheduleMakeRow extends DataClass implements Insertable<ScheduleMakeRow> {
   ScheduleMakesCompanion toCompanion(bool nullToAbsent) {
     return ScheduleMakesCompanion(
       id: Value(id),
-      runId: Value(runId),
+      runId: runId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(runId),
       recipeId: Value(recipeId),
       meal: Value(meal),
       day: Value(day),
@@ -6460,7 +6465,7 @@ class ScheduleMakeRow extends DataClass implements Insertable<ScheduleMakeRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return ScheduleMakeRow(
       id: serializer.fromJson<int>(json['id']),
-      runId: serializer.fromJson<int>(json['runId']),
+      runId: serializer.fromJson<int?>(json['runId']),
       recipeId: serializer.fromJson<int>(json['recipeId']),
       meal: serializer.fromJson<String>(json['meal']),
       day: serializer.fromJson<int>(json['day']),
@@ -6473,7 +6478,7 @@ class ScheduleMakeRow extends DataClass implements Insertable<ScheduleMakeRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
-      'runId': serializer.toJson<int>(runId),
+      'runId': serializer.toJson<int?>(runId),
       'recipeId': serializer.toJson<int>(recipeId),
       'meal': serializer.toJson<String>(meal),
       'day': serializer.toJson<int>(day),
@@ -6484,7 +6489,7 @@ class ScheduleMakeRow extends DataClass implements Insertable<ScheduleMakeRow> {
 
   ScheduleMakeRow copyWith({
     int? id,
-    int? runId,
+    Value<int?> runId = const Value.absent(),
     int? recipeId,
     String? meal,
     int? day,
@@ -6492,7 +6497,7 @@ class ScheduleMakeRow extends DataClass implements Insertable<ScheduleMakeRow> {
     bool? done,
   }) => ScheduleMakeRow(
     id: id ?? this.id,
-    runId: runId ?? this.runId,
+    runId: runId.present ? runId.value : this.runId,
     recipeId: recipeId ?? this.recipeId,
     meal: meal ?? this.meal,
     day: day ?? this.day,
@@ -6543,7 +6548,7 @@ class ScheduleMakeRow extends DataClass implements Insertable<ScheduleMakeRow> {
 
 class ScheduleMakesCompanion extends UpdateCompanion<ScheduleMakeRow> {
   final Value<int> id;
-  final Value<int> runId;
+  final Value<int?> runId;
   final Value<int> recipeId;
   final Value<String> meal;
   final Value<int> day;
@@ -6560,14 +6565,13 @@ class ScheduleMakesCompanion extends UpdateCompanion<ScheduleMakeRow> {
   });
   ScheduleMakesCompanion.insert({
     this.id = const Value.absent(),
-    required int runId,
+    this.runId = const Value.absent(),
     required int recipeId,
     required String meal,
     required int day,
     required int servings,
     this.done = const Value.absent(),
-  }) : runId = Value(runId),
-       recipeId = Value(recipeId),
+  }) : recipeId = Value(recipeId),
        meal = Value(meal),
        day = Value(day),
        servings = Value(servings);
@@ -6593,7 +6597,7 @@ class ScheduleMakesCompanion extends UpdateCompanion<ScheduleMakeRow> {
 
   ScheduleMakesCompanion copyWith({
     Value<int>? id,
-    Value<int>? runId,
+    Value<int?>? runId,
     Value<int>? recipeId,
     Value<String>? meal,
     Value<int>? day,

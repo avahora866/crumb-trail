@@ -488,6 +488,64 @@ void main() {
     await upgraded.close();
   });
 
+  test('a schema 9 database keeps its schedule and takes one-offs', () async {
+    final dir = await Directory.systemTemp.createTemp('crumb_mig');
+    addTearDown(() => dir.delete(recursive: true));
+    final path = '${dir.path}/old.sqlite';
+    final fresh = AppDatabase(NativeDatabase(File(path)));
+    final id = await fresh.recipeDao.createMaster(name: 'Oats');
+    final item = PlanItem(
+      recipeId: id,
+      meal: Meal.breakfast,
+      days: const [1, 3],
+      makeDay: 0,
+      servings: 2,
+    );
+    final plan = await fresh.planDao.savePlan(
+      MealPlan(name: 'Prep', weeks: 1, items: [item]),
+    );
+    final sunday = dayOf(DateTime(2027, 1, 3));
+    await fresh.planDao.apply(
+      plan,
+      startDay: sunday,
+      repeats: false,
+      today: sunday,
+    );
+    await fresh.close();
+    final raw = sqlite.sqlite3.open(path);
+    // Schema 9 did not allow a make without a plan.
+    final sql =
+        raw
+                .select(
+                  "SELECT sql FROM sqlite_master WHERE name = 'schedule_make'",
+                )
+                .single['sql']
+            as String;
+    final old = sql
+        .replaceFirst('"run_id" INTEGER NULL', '"run_id" INTEGER NOT NULL')
+        .replaceFirst('"schedule_make"', '"old_make"');
+    expect(old, contains('"run_id" INTEGER NOT NULL'));
+    raw.execute('PRAGMA foreign_keys = OFF');
+    raw.execute('PRAGMA legacy_alter_table = ON');
+    raw.execute(old);
+    raw.execute('INSERT INTO old_make SELECT * FROM schedule_make');
+    raw.execute('DROP TABLE schedule_make');
+    raw.execute('ALTER TABLE old_make RENAME TO schedule_make');
+    raw.execute('CREATE INDEX idx_schedule_make_run ON schedule_make (run_id)');
+    raw.execute('PRAGMA user_version = 9');
+    raw.close();
+
+    final upgraded = AppDatabase(NativeDatabase(File(path)));
+    final kept = (await upgraded.planDao.schedule()).single;
+    expect((kept.row.day, kept.row.runId, kept.eats.length), (sunday, 1, 2));
+    await upgraded.planDao.addMeal(
+      PlanItem(recipeId: id, meal: Meal.snack, days: [sunday], servings: 1),
+      today: sunday,
+    );
+    expect(await upgraded.planDao.schedule(), hasLength(2));
+    await upgraded.close();
+  });
+
   test(
     'pasted nutrition is saved on a new recipe and merged on update',
     () async {

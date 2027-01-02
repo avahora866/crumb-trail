@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +10,7 @@ import '../data/database.dart';
 import '../domain/meal_plan.dart';
 import '../state/meal_alerts.dart';
 import '../state/providers.dart';
+import 'meal_form.dart';
 import 'recipe_picker.dart';
 import 'widgets.dart';
 
@@ -71,6 +73,16 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   );
 }
 
+/// Asks to allow the daily notification, now there is something to tell.
+Future<void> _askForAlerts(WidgetRef ref) async {
+  final alerts = ref.read(mealAlertsProvider);
+  final settings = await ref.read(settingsProvider.future);
+  if (settings.planAlerts) await alerts.requestPermission();
+}
+
+/// The dates something on the schedule can move to.
+typedef _Range = ({int first, int last});
+
 typedef _Run = ({PlanRunRow run, int? lastDay});
 
 // ---------------------------------------------------------------- schedule
@@ -107,22 +119,63 @@ class _ScheduleTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final today = ref.watch(todayProvider);
     final runs = ref.watch(planRunsProvider).value ?? const <_Run>[];
+    return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'add-meal',
+        onPressed: () => _addMeal(context, ref),
+        icon: const Icon(Icons.add),
+        label: const Text('Add meal'),
+      ),
+      body: _list(ref, today, runs),
+    );
+  }
+
+  /// Puts a recipe on the calendar without touching any plan.
+  static Future<void> _addMeal(BuildContext context, WidgetRef ref) async {
+    final today = ref.read(todayProvider.notifier).refresh();
+    final item = await showOneOffMealForm(context, today: today);
+    if (item == null || !context.mounted) return;
+    await guarded(context, () async {
+      await ref.read(databaseProvider).planDao.addMeal(item, today: today);
+      if (context.mounted) await _askForAlerts(ref);
+    });
+  }
+
+  Widget _list(WidgetRef ref, int today, List<_Run> runs) {
     return AsyncBody(
       value: ref.watch(scheduleProvider),
       builder: (schedule) {
         final days = _byDay(schedule);
         final past = days.keys.where((d) => d < today).toList()
           ..sort((a, b) => b.compareTo(a));
+        // Every day of the plan, then only days with something on them.
         var last = today;
         for (final r in runs) {
           if (r.run.laidUntil > last) last = r.run.laidUntil;
         }
-        final active = {for (final r in runs) r.run.id: r.run};
+        final ahead = [
+          for (var d = today; d <= last; d++) d,
+          ...days.keys.where((d) => d > last).toList()..sort(),
+        ];
+        final active = {
+          for (final r in runs)
+            r.run.id: (first: r.run.startDay, last: r.run.laidUntil),
+        };
+        _Range? rangeOf(ScheduledMake m) {
+          final runId = m.row.runId;
+          if (runId != null) return active[runId];
+          final lastEat = m.eats.isEmpty ? today : m.eats.last.day;
+          return (
+            first: min(today, m.row.day),
+            last: max(today, lastEat) + 365,
+          );
+        }
+
         Widget day(int d) => _DaySection(
           day: d,
           today: today,
           content: days[d] ?? _Day(),
-          active: active,
+          rangeOf: rangeOf,
         );
         return Column(
           children: [
@@ -142,9 +195,11 @@ class _ScheduleTab extends ConsumerWidget {
                         ),
                         SliverList.builder(
                           key: _todayKey,
-                          itemCount: last - today + 1,
-                          itemBuilder: (_, i) => day(today + i),
+                          itemCount: ahead.length,
+                          itemBuilder: (_, i) => day(ahead[i]),
                         ),
+                        // Room for the button over the last day.
+                        const SliverToBoxAdapter(child: SizedBox(height: 88)),
                       ],
                     ),
             ),
@@ -219,15 +274,15 @@ class _DaySection extends StatelessWidget {
     required this.day,
     required this.today,
     required this.content,
-    required this.active,
+    required this.rangeOf,
   });
 
   final int day;
   final int today;
   final _Day content;
 
-  /// Runs that can still be changed, by id.
-  final Map<int, PlanRunRow> active;
+  /// Where something can move to; null once its plan has ended.
+  final _Range? Function(ScheduledMake) rangeOf;
 
   @override
   Widget build(BuildContext context) {
@@ -274,54 +329,59 @@ class _DaySection extends StatelessWidget {
               ),
             ),
           if (content.makes.isNotEmpty) label('MAKE'),
-          for (final m in content.makes)
-            _MakeRow(make: m, run: active[m.row.runId]),
+          for (final m in content.makes) _MakeRow(make: m, range: rangeOf(m)),
           if (content.eats.isNotEmpty) label('EAT'),
           for (final (m, e) in content.eats)
-            _EatRow(make: m, eat: e, run: active[m.row.runId]),
+            _EatRow(make: m, eat: e, range: rangeOf(m)),
         ],
       ),
     );
   }
 }
 
-/// Asks for a day from [first] to [last].
-Future<int?> _pickDay(
-  BuildContext context, {
-  required int initial,
-  required int first,
-  required int last,
-}) async {
-  DateTime local(int day) {
-    final d = dateOf(day);
-    return DateTime(d.year, d.month, d.day);
-  }
+/// The small line under a recipe, labelled when it was added by hand rather
+/// than by a plan.
+class _Details extends StatelessWidget {
+  const _Details(this.text, {required this.oneOff});
+  final String text;
+  final bool oneOff;
 
-  final picked = await showDatePicker(
-    context: context,
-    initialDate: local(initial),
-    firstDate: local(first),
-    lastDate: local(last),
-  );
-  return picked == null ? null : dayOf(picked);
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 2,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          text,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        if (oneOff) const Badge2('One-off'),
+      ],
+    );
+  }
 }
 
 bool _isFresh(ScheduledMake m) =>
     !m.row.done && m.eats.length == 1 && m.eats.single.day == m.row.day;
 
 class _MakeRow extends ConsumerWidget {
-  const _MakeRow({required this.make, required this.run});
+  const _MakeRow({required this.make, required this.range});
   final ScheduledMake make;
 
   /// Null once its plan has ended: it can be ticked but not changed.
-  final PlanRunRow? run;
+  final _Range? range;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final row = make.row;
     final dao = ref.read(databaseProvider).planDao;
-    final r = run;
+    final r = range;
     return InkWell(
       onTap: () => context.push('/recipe/${row.recipeId}'),
       child: Padding(
@@ -346,12 +406,7 @@ class _MakeRow extends ConsumerWidget {
                       decoration: row.done ? TextDecoration.lineThrough : null,
                     ),
                   ),
-                  Text(
-                    feedsText(make),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+                  _Details(feedsText(make), oneOff: row.runId == null),
                 ],
               ),
             ),
@@ -390,17 +445,17 @@ class _MakeRow extends ConsumerWidget {
   Future<void> _onMenu(
     BuildContext context,
     PlanDao dao,
-    PlanRunRow r,
+    _Range r,
     String choice,
   ) async {
     final row = make.row;
     switch (choice) {
       case 'move':
-        final day = await _pickDay(
+        final day = await pickDay(
           context,
           initial: row.day,
-          first: r.startDay,
-          last: _isFresh(make) ? r.laidUntil : make.eats.first.day,
+          first: r.first,
+          last: _isFresh(make) ? r.last : make.eats.first.day,
         );
         if (day == null || !context.mounted) return;
         await guarded(context, () => dao.moveMake(row.id, day));
@@ -421,19 +476,19 @@ class _MakeRow extends ConsumerWidget {
 }
 
 class _EatRow extends ConsumerWidget {
-  const _EatRow({required this.make, required this.eat, required this.run});
+  const _EatRow({required this.make, required this.eat, required this.range});
   final ScheduledMake make;
   final ScheduleEatRow eat;
 
   /// Null once its plan has ended.
-  final PlanRunRow? run;
+  final _Range? range;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final row = make.row;
     final dao = ref.read(databaseProvider).planDao;
-    final r = run;
+    final r = range;
     final details = [
       Meal.values.byName(row.meal).label,
       if (row.day != eat.day)
@@ -455,12 +510,7 @@ class _EatRow extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyLarge,
                   ),
-                  Text(
-                    details,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+                  _Details(details, oneOff: row.runId == null),
                 ],
               ),
             ),
@@ -485,16 +535,16 @@ class _EatRow extends ConsumerWidget {
   Future<void> _onMenu(
     BuildContext context,
     PlanDao dao,
-    PlanRunRow r,
+    _Range r,
     String choice,
   ) async {
     switch (choice) {
       case 'move':
-        final day = await _pickDay(
+        final day = await pickDay(
           context,
           initial: eat.day,
-          first: _isFresh(make) ? r.startDay : make.row.day,
-          last: r.laidUntil,
+          first: _isFresh(make) ? r.first : make.row.day,
+          last: r.last,
         );
         if (day == null || !context.mounted) return;
         await guarded(context, () => dao.moveEat(eat.id, day));
@@ -519,6 +569,7 @@ class _PlansTab extends ConsumerWidget {
     final runs = ref.watch(planRunsProvider).value ?? const <_Run>[];
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'new-plan',
         onPressed: () => context.push('/plan/new'),
         icon: const Icon(Icons.add),
         label: const Text('New plan'),
@@ -683,8 +734,6 @@ class _PlanRow extends ConsumerWidget {
       );
       if (!ok || !context.mounted) return;
     }
-    final alerts = ref.read(mealAlertsProvider);
-    final settings = ref.read(settingsProvider.future);
     await guarded(context, () async {
       await dao.apply(
         saved.id,
@@ -695,7 +744,7 @@ class _PlanRow extends ConsumerWidget {
       if (!context.mounted) return;
       DefaultTabController.of(context).animateTo(0);
       // Now there is something to be told about each day.
-      if ((await settings).planAlerts) await alerts.requestPermission();
+      await _askForAlerts(ref);
     });
   }
 }

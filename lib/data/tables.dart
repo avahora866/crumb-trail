@@ -343,7 +343,11 @@ class ScheduleMakes extends Table {
   String get tableName => 'schedule_make';
 
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get runId => integer().named('run_id').references(PlanRuns, #id)();
+
+  /// NULL = added to the calendar by hand, not from a plan. Nullable since
+  /// schema 10.
+  IntColumn get runId =>
+      integer().named('run_id').nullable().references(PlanRuns, #id)();
   IntColumn get recipeId =>
       integer().named('recipe_id').references(Recipes, #id)();
 

@@ -528,4 +528,81 @@ void main() {
       expect(await lines(), contains('Chilli 4 x1: 4'));
     });
   });
+
+  group('one-off meals', () {
+    Future<void> add(
+      int recipe,
+      List<int> days, {
+      int? makeDay,
+      int servings = 1,
+      int today = 0,
+    }) => dao.addMeal(
+      PlanItem(
+        recipeId: recipe,
+        meal: Meal.dinner,
+        days: [for (final d in days) s + d],
+        makeDay: makeDay == null ? null : s + makeDay,
+        servings: servings,
+      ),
+      today: s + today,
+    );
+
+    test('can be added with no plan, fresh or ahead', () async {
+      await add(chilli, [1, 2]);
+      await add(eggs, [5, 3], makeDay: 2, servings: 2);
+      expect(await lines(), [
+        'Chilli 1 x1: 1',
+        'Chilli 2 x1: 2',
+        'Eggs 2 x2: 3,5',
+      ]);
+      expect(await names(s), isEmpty);
+      expect(
+        await db.recipeDao.deleteBlocker(chilli),
+        'It is in a meal plan. Archive it instead.',
+      );
+    });
+
+    test('need a day from today on, and a make in time', () async {
+      expect(() => add(chilli, []), throwsStateError);
+      expect(() => add(chilli, [1], today: 2), throwsStateError);
+      expect(() => add(chilli, [3], makeDay: 1, today: 2), throwsStateError);
+      expect(() => add(chilli, [1], makeDay: 2), throwsStateError);
+      expect(() => add(chilli, [1], servings: 0), throwsStateError);
+    });
+
+    test('outlast updating, switching and stopping plans', () async {
+      final a = await save('A', [prep(oats)]);
+      final b = await save('B', [prep(oats)]);
+      await dao.apply(a, startDay: s, repeats: true, today: s);
+      await add(chilli, [3, 8]);
+      await dao.updateAhead(a, s);
+      await dao.apply(b, startDay: s, repeats: false, today: s);
+      await dao.stop((await dao.runs(s)).single.id, s);
+      expect(await lines(), ['Chilli 3 x1: 3', 'Chilli 8 x1: 8']);
+      expect((await dao.plan(a)).plan.items, hasLength(1));
+    });
+
+    test('do not come back when the plan repeats', () async {
+      final a = await save('A', [prep(oats)]);
+      await dao.apply(a, startDay: s, repeats: true, today: s);
+      await add(chilli, [3]);
+      await dao.ensureLaid(s + 30);
+      expect(
+        (await dao.schedule()).where((m) => m.recipeName == 'Chilli'),
+        hasLength(1),
+      );
+    });
+
+    test('move, swap and skip like any other', () async {
+      await add(chilli, [3]);
+      var m = (await dao.schedule()).single;
+      await dao.moveEat(m.eats.single.id, s + 40);
+      expect(await lines(), ['Chilli 40 x1: 40']);
+      await dao.swapEat(m.eats.single.id, eggs);
+      m = (await dao.schedule()).single;
+      expect((m.recipeName, m.row.runId), ('Eggs', null));
+      await dao.skipEat(m.eats.single.id);
+      expect(await lines(), isEmpty);
+    });
+  });
 }

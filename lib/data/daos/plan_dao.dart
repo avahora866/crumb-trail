@@ -469,14 +469,14 @@ class PlanDao extends DatabaseAccessor<AppDatabase> with _$PlanDaoMixin {
 
   /// With [join], adds to an unticked make of the same recipe, meal and day
   /// instead of making a second one.
-  Future<void> _insertMake(int runId, LaidMake m, {bool join = false}) async {
+  Future<void> _insertMake(int? runId, LaidMake m, {bool join = false}) async {
     ScheduleMakeRow? same;
     if (join) {
       final found =
           await (select(scheduleMakes)
                 ..where(
                   (x) =>
-                      x.runId.equals(runId) &
+                      x.runId.equalsNullable(runId) &
                       x.recipeId.equals(m.recipeId) &
                       x.meal.equals(m.meal.name) &
                       x.day.equals(m.day) &
@@ -490,7 +490,7 @@ class PlanDao extends DatabaseAccessor<AppDatabase> with _$PlanDaoMixin {
     if (same == null) {
       makeId = await into(scheduleMakes).insert(
         ScheduleMakesCompanion.insert(
-          runId: runId,
+          runId: Value(runId),
           recipeId: m.recipeId,
           meal: m.meal.name,
           day: m.day,
@@ -547,6 +547,36 @@ class PlanDao extends DatabaseAccessor<AppDatabase> with _$PlanDaoMixin {
   }
 
   // ------------------------------------------------------ one-off changes
+
+  /// Adds a recipe to the calendar without a plan. [item]'s days are real
+  /// dates. No plan change touches it afterwards.
+  Future<void> addMeal(PlanItem item, {required int today}) =>
+      transaction(() async {
+        final problem = mealProblem(item);
+        if (problem != null) throw StateError(problem);
+        if ([...item.days, ?item.makeDay].any((d) => d < today)) {
+          throw StateError('Pick today or a later day');
+        }
+        final days = item.days.toSet().toList()..sort();
+        final make = item.makeDay;
+        final batches = make == null
+            ? [
+                for (final d in days) (d, [d]),
+              ]
+            : [(make, days)];
+        for (final (day, eatDays) in batches) {
+          await _insertMake(
+            null,
+            LaidMake(
+              recipeId: item.recipeId,
+              meal: item.meal,
+              day: day,
+              servings: item.servings,
+              eatDays: eatDays,
+            ),
+          );
+        }
+      });
 
   Future<ScheduleMakeRow> _make(int id) =>
       (select(scheduleMakes)..where((m) => m.id.equals(id))).getSingle();
@@ -650,7 +680,9 @@ class PlanDao extends DatabaseAccessor<AppDatabase> with _$PlanDaoMixin {
   static bool _isFresh(ScheduleMakeRow make, List<ScheduleEatRow> eats) =>
       !make.done && eats.length == 1 && eats.single.day == make.day;
 
-  Future<void> _checkInRun(int runId, int day) async {
+  /// A one-off ([runId] null) can go on any day.
+  Future<void> _checkInRun(int? runId, int day) async {
+    if (runId == null) return;
     final run = await _run(runId);
     if (day < run.startDay || day > run.laidUntil) {
       throw StateError('That day is outside this plan');

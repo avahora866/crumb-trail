@@ -448,6 +448,109 @@ void main() {
     expect(find.text('No plan running.'), findsOneWidget);
   });
 
+  testWidgets('add a one-off dinner with no plan running', (tester) async {
+    final app = await _App.start(tester);
+    await app.tap(find.text('Add meal'));
+    await app.tap(find.byKey(const Key('pick-recipe')));
+    await app.tap(find.text('Biscoff oats'));
+    await app.tap(find.text('Add'));
+    expect(find.text('Pick at least one day to eat it'), findsOneWidget);
+    await app.tap(find.byKey(Key('eat-${s + 2}')));
+    await _shot(tester, 'plan-11-one-off');
+    await app.tap(find.text('Add'));
+    expect(find.text('Dinner'), findsOneWidget);
+    // Marked on both the make and the meal.
+    expect(find.text('One-off'), findsNWidgets(2));
+    expect(find.text('for dinner'), findsOneWidget);
+    // Nothing is listed past the last thing planned.
+    expect(find.text('Wed 6 Jan'), findsNothing);
+    expect(app.alerts.asked, 1);
+    expect(
+      [for (final a in app.alerts.upcoming) a.title],
+      ['Tuesday: make Biscoff oats'],
+    );
+    await app.tap(find.byTooltip('Meal options'));
+    await app.tap(find.text('Move'));
+    await app.tap(find.text('20'));
+    await app.tap(find.text('OK'));
+    expect(find.text('Wed 20 Jan'), findsOneWidget);
+    await app.tap(find.byTooltip('Meal options'));
+    await app.tap(find.text('Skip'));
+    expect(find.text('One-off'), findsNothing);
+  });
+
+  testWidgets('only meals added by hand are marked one-off', (tester) async {
+    await _App.start(
+      tester,
+      seed: (db, oats) async {
+        await applyPrep(db, oats);
+        final chilli = await db.recipeDao.createMaster(name: 'Chilli');
+        await db.planDao.addMeal(
+          PlanItem(
+            recipeId: chilli,
+            meal: Meal.dinner,
+            days: [s + 1],
+            servings: 1,
+          ),
+          today: s,
+        );
+      },
+    );
+    // Four planned lines (one make, three meals) and two for the one-off.
+    expect(find.text('Biscoff oats'), findsNWidgets(4));
+    expect(find.text('Chilli'), findsNWidgets(2));
+    expect(find.text('One-off'), findsNWidgets(2));
+    await _shot(tester, 'plan-12-mixed');
+  });
+
+  testWidgets('a one-off made ahead, on a date further away', (tester) async {
+    final app = await _App.start(tester, seed: applyPrep);
+    await app.tap(find.text('Add meal'));
+    await app.tap(find.byKey(const Key('pick-recipe')));
+    await app.tap(find.text('Biscoff oats'));
+    await app.tap(find.byKey(const Key('eat-other')));
+    await app.tap(find.text('25'));
+    await app.tap(find.text('OK'));
+    expect(find.text('Mon 25 Jan'), findsOneWidget);
+    await app.tap(find.text('Make ahead'));
+    await app.tap(find.byKey(Key('make-${s + 7}')));
+    await _shot(tester, 'plan-13-one-off-ahead');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -400));
+    await app.settle();
+    await app.tap(find.byTooltip('More servings'));
+    await app.tap(find.text('Add'));
+    final m = (await app.run(
+      app.db.planDao.schedule,
+    )).singleWhere((m) => m.row.runId == null);
+    expect((m.row.day, m.row.servings), (s + 7, 2));
+    expect(m.eats.single.day, s + 22);
+    final plan = (await app.run(app.db.planDao.plans)).single.plan;
+    expect(plan.items, hasLength(1));
+  });
+
+  testWidgets('an old one-off can still be opened and moved', (tester) async {
+    final app = await _App.start(
+      tester,
+      today: s + 2,
+      seed: (db, oats) => db.planDao.addMeal(
+        PlanItem(
+          recipeId: oats,
+          meal: Meal.lunch,
+          days: [s, s + 3],
+          makeDay: s,
+          servings: 2,
+        ),
+        today: s,
+      ),
+    );
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 400));
+    await app.settle();
+    await app.tap(find.byTooltip('Meal options').first);
+    await app.tap(find.text('Move'));
+    expect(find.text('OK'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   group('daily notification', () {
     List<String> titles(_App app) => [
       for (final a in app.alerts.upcoming) a.title,

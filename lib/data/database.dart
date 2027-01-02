@@ -41,7 +41,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Bumped with every migration; also written to SQLite's user_version, which
   /// backup import checks before replacing the database.
-  static const currentSchemaVersion = 9;
+  static const currentSchemaVersion = 10;
 
   final int Function() _clock;
 
@@ -90,6 +90,10 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(scheduleEats);
         await m.createIndex(idxScheduleMakeRun);
         await m.createIndex(idxScheduleEatMake);
+      }
+      // Below 9 the table was just created with a nullable run.
+      if (from == 9) {
+        await m.alterTable(TableMigration(scheduleMakes));
       }
     },
     beforeOpen: (details) async {
